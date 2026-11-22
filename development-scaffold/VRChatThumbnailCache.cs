@@ -48,9 +48,19 @@ public class VRChatThumbnailCache : IThumbnailCache
         }
         var path = Path.Combine(_thumbnailCacheFolderPath, sha__mustNotContainPathTraversal);
 
+        // Thumbnails are content-addressed, so they never change. The UI asks for the same ones repeatedly when it repaints,
+        // so keep a small bounded set in memory instead of reading the disk (and blocking the scheme handler) every time.
+        if (_memoryCache.TryGetValue(sha__mustNotContainPathTraversal, out var cached)) return cached;
+
         if (!File.Exists(path)) return null;
-        return await File.ReadAllBytesAsync(path);
+        var data = await File.ReadAllBytesAsync(path);
+        if (_memoryCache.Count >= MemoryCacheMaxEntries) _memoryCache.Clear();
+        _memoryCache[sha__mustNotContainPathTraversal] = data;
+        return data;
     }
+
+    private const int MemoryCacheMaxEntries = 256;
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte[]> _memoryCache = new();
 
     public static bool ContainsPathTraversalElements(string mustNotContainPathTraversal)
     {

@@ -1,8 +1,8 @@
-﻿import {useState} from "react";
+﻿import React, {useState} from "react";
 import {AppIcon} from "./AppIcon.tsx";
 import Account from "./Account.tsx";
 import {type FrontLiveSession, LiveSessionMarker, type LiveSessionMarkerType} from "../types/LiveUpdateTypes.ts";
-import {type FrontIndividual} from "../types/CoreTypes.ts";
+import {type FrontAccount, type FrontIndividual} from "../types/CoreTypes.ts";
 import {type DebugFlags, DemonstrationMode} from "../types/DebugFlags.ts";
 import {_D, _D2} from "../haiUtils.ts";
 import {useTranslation} from "react-i18next";
@@ -10,9 +10,16 @@ import {DotNetApi} from "../DotNetApi.ts";
 import {IdCard, Server, Clipboard, Globe, Mail, SquareArrowDownRight} from "lucide-react";
 import {SupportedAppsByNamedApp} from "../supported-apps.tsx";
 
+/** A known participant of a session, resolved to the account and the individual it belongs to. */
+export interface KnownParticipant {
+    individual: FrontIndividual,
+    account: FrontAccount
+}
+
 interface LiveSessionProps {
     liveSession: FrontLiveSession,
-    individuals: FrontIndividual[],
+    /** Known participants resolved by the caller. Only needed when not mini. */
+    knownParticipants?: KnownParticipant[],
     debugMode: DebugFlags,
     mini: boolean,
     resoniteShowSubSessions?: boolean,
@@ -20,9 +27,30 @@ interface LiveSessionProps {
     portraits?: boolean
 }
 
-export function LiveSession({
+const NO_PARTICIPANTS: KnownParticipant[] = [];
+
+// The caller rebuilds the knownParticipants array whenever any individual changes, so compare its elements instead of the array,
+// otherwise every session card re-renders on each live update.
+function areLiveSessionPropsEqual(prev: LiveSessionProps, next: LiveSessionProps) {
+    const keys = new Set([...Object.keys(prev), ...Object.keys(next)]) as Set<keyof LiveSessionProps>;
+    for (const key of keys) {
+        if (key === 'knownParticipants') {
+            const a = prev.knownParticipants ?? NO_PARTICIPANTS;
+            const b = next.knownParticipants ?? NO_PARTICIPANTS;
+            if (a.length !== b.length) return false;
+            for (let i = 0; i < a.length; i++) {
+                if (a[i].individual !== b[i].individual || a[i].account !== b[i].account) return false;
+            }
+        } else if (!Object.is(prev[key], next[key])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+export const LiveSession = React.memo(function LiveSession({
                                 liveSession,
-                                individuals,
+                                knownParticipants = NO_PARTICIPANTS,
                                 debugMode,
                                 mini,
                                 resoniteShowSubSessions = true,
@@ -74,8 +102,8 @@ export function LiveSession({
         await dotNetApi.appApiOpenLink(link);
     };
 
-    const participationSquares = (
-    <>
+    // One span per square, including the remaining slots. Only used when the remaining slots are shown.
+    const renderSquaresWithSlots = () => (
         <div className="participation-squares">
             {Array.from({length: capacityDisplay}, (_, index) => (
                 <>
@@ -103,7 +131,25 @@ export function LiveSession({
                     }}>&#183;</span>}
                 </>
             ))}
-        </div>
+        </div>);
+
+    // One square per attendee, 20 per line. Each line is drawn with at most two spans (known participants, then others)
+    // whose background repeats a 10px square every 13px, instead of one span per square: sessions can have dozens of
+    // attendees, and the thousands of spans made layout and painting slower.
+    const squareLines: React.ReactNode[] = [];
+    const lineCount = capacityDisplay > 0 ? Math.floor((capacityDisplay - 1) / 20) + 1 : 0;
+    for (let line = 0; line < lineCount; line++) {
+        if (line > 0) squareLines.push(<br key={`br${line}`}/>);
+        const start = line * 20;
+        const count = Math.max(0, Math.min(20, actualAttendance - start));
+        const known = Math.max(0, Math.min(count, liveSession.participants.length - start));
+        if (known > 0) squareLines.push(<span key={`k${line}`} className="participation-run participation-run-known" style={{width: `${known * 13}px`}}></span>);
+        if (count - known > 0) squareLines.push(<span key={`o${line}`} className="participation-run participation-run-other" style={{width: `${(count - known) * 13}px`}}></span>);
+    }
+
+    const participationSquares = (
+    <>
+        {showSlots ? renderSquaresWithSlots() : <div className="participation-squares">{squareLines}</div>}
         <div style={{textAlign: "center"}} title={capacityStr}>{capacityStr}</div>
     </>);
 
@@ -162,39 +208,23 @@ export function LiveSession({
                     </div>}
                     <div className="session-accounts-container">
                         <div className="live-session-accounts-grid">
-                            {liveSession.participants.filter(value => value.isKnown).map((participant, pIndex) => {
-                                const matchingIndividual = individuals.find(ind =>
-                                    ind.accounts?.some(acc =>
-                                        acc.qualifiedAppName === liveSession.qualifiedAppName &&
-                                        acc.inAppIdentifier === participant.knownAccount!.inAppIdentifier
-                                    )
-                                );
-
-                                const matchingAccount = matchingIndividual?.accounts?.find(acc =>
-                                    acc.qualifiedAppName === liveSession.qualifiedAppName &&
-                                    acc.inAppIdentifier === participant.knownAccount!.inAppIdentifier
-                                );
-
-                                if (matchingAccount) {
-                                    return (
-                                        <Account
-                                            key={participant.knownAccount!.inAppIdentifier || pIndex}
-                                            account={matchingAccount}
-                                            imposter={false}
-                                            showAlias={false}
-                                            showNotes={false}
-                                            debugMode={debugMode}
-                                            showSession={false}
-                                            isSessionView={true}
-                                            resoniteShowSubSessions={resoniteShowSubSessions}
-                                            clickOpensIndividual={matchingIndividual}
-                                            setModalIndividual={setModalIndividual}
-                                            illustrativeDisplay={true}
-                                            portrait={portraits}
-                                        />
-                                    );
-                                }
-                            })}
+                            {knownParticipants.map(({individual, account}) => (
+                                <Account
+                                    key={account.inAppIdentifier}
+                                    account={account}
+                                    imposter={false}
+                                    showAlias={false}
+                                    showNotes={false}
+                                    debugMode={debugMode}
+                                    showSession={false}
+                                    isSessionView={true}
+                                    resoniteShowSubSessions={resoniteShowSubSessions}
+                                    clickOpensIndividual={individual}
+                                    setModalIndividual={setModalIndividual}
+                                    illustrativeDisplay={true}
+                                    portrait={portraits}
+                                />
+                            ))}
                         </div>
                     </div>
                 </div>}
@@ -256,4 +286,4 @@ export function LiveSession({
             </div>
         </div>
     </div>);
-}
+}, areLiveSessionPropsEqual);

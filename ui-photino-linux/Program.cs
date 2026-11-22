@@ -77,8 +77,6 @@ namespace XYVR.UI.Photino
                         {
                             try
                             {
-                                XYVRLogging.WriteLine(typeof(Program), url);
-                        
                                 var thumbnailHash = url.Substring("thumbcache://".Length);
                                 if (VRChatThumbnailCache.ContainsPathTraversalElements(thumbnailHash))
                                 {
@@ -114,8 +112,6 @@ namespace XYVR.UI.Photino
                         {
                             try
                             {
-                                XYVRLogging.WriteLine(typeof(Program), url);
-                        
                                 var individualGuid = url.Substring("individualprofile://".Length);
                                 if (VRChatThumbnailCache.ContainsPathTraversalElements(individualGuid))
                                 {
@@ -148,7 +144,10 @@ namespace XYVR.UI.Photino
 
                 _window.SetIconFile(RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "favicon.ico" : "icon.png");
 
-                _window.Load($"{baseUrl}/index.html");
+                // WebKitGTK caches index.html heuristically, which made it keep loading a stale frontend bundle after a rebuild.
+                // Including the build time in the URL makes the cached copy unusable when the application changes.
+                var buildStamp = File.GetLastWriteTimeUtc(typeof(Program).Assembly.Location).Ticks;
+                _window.Load($"{baseUrl}/index.html?build={buildStamp}");
                 
                 _appLifecycle.WhenWindowLoaded(SendEventToReact).Wait();
                 _appLifecycle.PreferencesBff.EditPrefs(preferences =>

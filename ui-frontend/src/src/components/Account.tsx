@@ -14,7 +14,7 @@ import {LiveSession} from "./LiveSession.tsx";
 import {DotNetApi} from "../DotNetApi.ts";
 import {useTranslation} from "react-i18next";
 import clsx from "clsx";
-import {useEffect, useState} from "react";
+import React, {useEffect, useState} from "react";
 import {SupportedAppsByNamedApp} from "../supported-apps.tsx";
 
 interface AccountProps {
@@ -276,14 +276,14 @@ const Account = ({
                 ))}
 
                 {!isConnector && !isSessionView && account.mainSession?.liveSession
-                    && <LiveSession liveSession={account.mainSession.liveSession} individuals={[]} debugMode={debugMode}
+                    && <LiveSession liveSession={account.mainSession.liveSession} debugMode={debugMode}
                                     mini={true}/>}
                 {!illustrativeDisplay && !isConnector && supportedApp?.canUserBeInMultipleSessionsSimultaneously && resoniteShowSubSessions && account.multiSessions
                     .map((session) => (session.guid != account.mainSession?.sessionGuid &&
-                        <LiveSession liveSession={session} individuals={[]} debugMode={debugMode} mini={true}/>))}
+                        <LiveSession liveSession={session} debugMode={debugMode} mini={true}/>))}
             </div>
         </>
     );
 };
 
-export default Account;
+export default React.memo(Account);

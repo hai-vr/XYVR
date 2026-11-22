@@ -323,4 +323,4 @@ function Individual({
     );
 }
 
-export default Individual;
+export default React.memo(Individual);

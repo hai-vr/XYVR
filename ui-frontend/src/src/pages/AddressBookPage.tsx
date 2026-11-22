@@ -28,7 +28,7 @@ import {_D2} from "../haiUtils.ts";
 import {type FrontIndividual, type NamedAppType, OnlineStatus} from "../types/CoreTypes.ts";
 import {type FrontLiveSession, type FrontLiveUserUpdate, LiveSessionKnowledge} from "../types/LiveUpdateTypes.ts";
 import {type DebugFlags, DemonstrationMode} from "../types/DebugFlags.ts";
-import {LiveSession} from "../components/LiveSession.tsx";
+import {type KnownParticipant, LiveSession} from "../components/LiveSession.tsx";
 import {SearchFilter} from "../components/SearchFilter.tsx";
 import {DotNetApi} from "../DotNetApi.ts";
 import {useTranslation} from "react-i18next";
@@ -38,20 +38,16 @@ import {SupportedApps, SupportedAppsByNamedApp} from "../supported-apps.tsx";
 
 const sortIndividuals = (individuals: FrontIndividual[], unparsedSearchField: string) => {
     if (!unparsedSearchField) {
-        // Sort by online status first, even when there's no search term
-        return [...individuals].sort((a, b) => {
-            const aHasAnyKnownSession = a.accounts.some(it => it.mainSession?.knowledge === LiveSessionKnowledge.Known);
-            const bHasAnyKnownSession = b.accounts.some(it => it.mainSession?.knowledge === LiveSessionKnowledge.Known);
-            if (aHasAnyKnownSession && !bHasAnyKnownSession) return -1;
-            if (!aHasAnyKnownSession && bHasAnyKnownSession) return 1;
-
-            // First priority: online status (lower number = higher priority)
-            const aPriority = getOnlineStatusPriority(a.onlineStatus || OnlineStatus.Offline);
-            const bPriority = getOnlineStatusPriority(b.onlineStatus || OnlineStatus.Offline);
-            if (aPriority !== bPriority) return aPriority - bPriority;
-
-            return 0;
-        });
+        // Sort by online status first, even when there's no search term.
+        // The sort keys are computed once per individual instead of on every comparison, since this runs on every live update.
+        // Array.prototype.sort is stable, so individuals with equal keys keep their original order.
+        const keyed = individuals.map(individual => ({
+            individual,
+            noKnownSession: individual.accounts.some(it => it.mainSession?.knowledge === LiveSessionKnowledge.Known) ? 0 : 1,
+            priority: getOnlineStatusPriority(individual.onlineStatus || OnlineStatus.Offline)
+        }));
+        keyed.sort((a, b) => (a.noKnownSession - b.noKnownSession) || (a.priority - b.priority));
+        return keyed.map(it => it.individual);
     }
 
     const { regularTerms } = parseSearchField(unparsedSearchField);
@@ -119,7 +115,7 @@ function AddressBookPage({ isDark,
                              resoniteShowSubSessions,
                              deprioritizedVirtualSpaceNames
                          }: AddressBookPageProps) {
-    const dotNetApi = new DotNetApi();
+    const dotNetApi = useMemo(() => new DotNetApi(), []);
     const { t } = useTranslation();
 
     const navigate = useNavigate()
@@ -127,7 +123,6 @@ function AddressBookPage({ isDark,
     // @ts-ignore
     const [initialized, setInitialized] = useState(false);
     const [individuals, setIndividuals] = useState<FrontIndividual[]>([]);
-    const [sortedIndividuals, setSortedIndividuals] = useState<FrontIndividual[]>([]);
     const [searchField, setSearchField] = useState('');
     const [debouncedSearchField, setDebouncedSearchField] = useState('');
 
@@ -142,7 +137,8 @@ function AddressBookPage({ isDark,
     const [displayedCount, setDisplayedCount] = useState(50); // Start with 50 items
     const [isLoading, setIsLoading] = useState(false);
     const ITEMS_PER_LOAD = 25; // Load 25 more items each time
-    const SEARCH_DELAY = 100; // 300ms delay for search
+    const SEARCH_DELAY = 100;
+    const EVENT_BATCH_DELAY = 300; // Live events are applied in batches, see the live events useEffect // 300ms delay for search
     
     // Non-persisted search options
     const [showBios, setShowBios] = useState(false)
@@ -181,7 +177,7 @@ function AddressBookPage({ isDark,
         };
 
         initializeApi();
-    }, []);
+    }, [dotNetApi]);
 
     // Reset displayed count when debounced search term or filter changes
     useEffect(() => {
@@ -189,11 +185,45 @@ function AddressBookPage({ isDark,
     }, [debouncedSearchField, showOnlyContacts]);
 
     useEffect(() => {
+        // Events can arrive in large bursts when connected to a live service. Instead of re-rendering the whole page
+        // for each of them, queue them and apply the whole queue in a single state update.
+        // Re-rendering is the expensive part on the Linux (WebKitGTK) build.
+        type Reducer<T> = (prev: T[]) => T[];
+        let individualQueue: Reducer<FrontIndividual>[] = [];
+        let sessionQueue: Reducer<FrontLiveSession>[] = [];
+        let flushTimer: ReturnType<typeof setTimeout> | undefined = undefined;
+
+        const flush = () => {
+            flushTimer = undefined;
+            const individualReducers = individualQueue;
+            const sessionReducers = sessionQueue;
+            individualQueue = [];
+            sessionQueue = [];
+
+            if (individualReducers.length > 0) {
+                setIndividuals(prev => {
+                    // Work on a copy, and keep an index so that each update is O(1) instead of a linear search.
+                    let current = prev;
+                    for (const reducer of individualReducers) current = reducer(current);
+                    return current;
+                });
+            }
+            if (sessionReducers.length > 0) {
+                setLiveSessionArray(prev => {
+                    let current = prev;
+                    for (const reducer of sessionReducers) current = reducer(current);
+                    return current;
+                });
+            }
+        };
+        const scheduleFlush = () => {
+            if (flushTimer === undefined) flushTimer = setTimeout(flush, EVENT_BATCH_DELAY);
+        };
+
         const individualUpdated = (event: any) => {
-            console.log('Individual updated event:', event.detail);
             const updatedIndividual: FrontIndividual = event.detail;
 
-            setIndividuals(prevIndividuals => {
+            individualQueue.push(prevIndividuals => {
                 const existingIndex = prevIndividuals.findIndex(ind => ind.guid === updatedIndividual.guid);
 
                 if (existingIndex !== -1) {
@@ -204,17 +234,16 @@ function AddressBookPage({ isDark,
                     return [...prevIndividuals, updatedIndividual];
                 }
             });
+            scheduleFlush();
         };
         const liveUpdateMerged = (event: any) => {
             // TODO: we should just use individualUpdated event and drive-by update the status from there
-            console.log('Live update merge event:', event.detail);
             const liveUpdate: FrontLiveUserUpdate = event.detail;
 
-            setIndividuals(prevIndividuals => {
+            individualQueue.push(prevIndividuals => {
                 // FIXME: This should be attached to the account itself
                 const index = prevIndividuals.findIndex(ind => ind.accounts?.some(acc => acc.qualifiedAppName === liveUpdate.qualifiedAppName && acc.inAppIdentifier === liveUpdate.inAppIdentifier));
                 if (index !== -1) {
-                    console.log('Found individual to update at index: ' + index);
                     const newIndividuals = [...prevIndividuals];
                     const accounts = prevIndividuals[index].accounts?.map(acc =>
                         acc.qualifiedAppName === liveUpdate.qualifiedAppName && acc.inAppIdentifier === liveUpdate.inAppIdentifier
@@ -242,23 +271,22 @@ function AddressBookPage({ isDark,
 
                     newIndividuals[index] = {
                         ...prevIndividuals[index],
-                        accounts: [...accounts],
+                        accounts: accounts,
                         onlineStatus: bestOnlineStatus
                     };
 
                     return newIndividuals;
 
                 } else {
-                    console.log('Individual not found for update');
                     return prevIndividuals;
                 }
             });
+            scheduleFlush();
         };
         const liveSessionUpdated = (event: any) => {
-            console.log('Live session updated event:', event.detail);
             const liveSession: FrontLiveSession = event.detail;
 
-            setLiveSessionArray(prevSessions => {
+            sessionQueue.push(prevSessions => {
                 const existingIndex = prevSessions.findIndex(session => session.guid === liveSession.guid);
 
                 if (existingIndex !== -1) {
@@ -269,6 +297,7 @@ function AddressBookPage({ isDark,
                     return [...prevSessions, liveSession];
                 }
             });
+            scheduleFlush();
         }
 
         window.addEventListener('individualUpdated', individualUpdated);
@@ -278,14 +307,14 @@ function AddressBookPage({ isDark,
             window.removeEventListener('individualUpdated', individualUpdated);
             window.removeEventListener('liveUpdateMerged', liveUpdateMerged);
             window.removeEventListener('liveSessionUpdated', liveSessionUpdated);
+            if (flushTimer !== undefined) clearTimeout(flushTimer);
         };
     }, []);
 
     // Use the custom hooks for sorting and filtering
-    useEffect(() => {
-        console.log(`useFilteredIndividuals useEffect running ${individuals.length} individuals, searchTerm: ${debouncedSearchField || 'none'}`);
+    const sortedIndividuals = useMemo(() => {
         // it's faster to filter first then sort on a subset of the data
-        setSortedIndividuals(sortIndividuals(individuals.filter(ind => isIndividualVisible(ind, debouncedSearchField, showOnlyContacts, mergeAccountGuidOrUnd)), debouncedSearchField));
+        return sortIndividuals(individuals.filter(ind => isIndividualVisible(ind, debouncedSearchField, showOnlyContacts, mergeAccountGuidOrUnd)), debouncedSearchField);
     }, [individuals, debouncedSearchField, showOnlyContacts, mergeAccountGuidOrUnd]);
 
     // Get the currently displayed individuals (for infinite scrolling)
@@ -369,7 +398,7 @@ function AddressBookPage({ isDark,
         mergeAccountGuidOrUndRef.current = mergeAccountGuidOrUnd;
     }, [mergeAccountGuidOrUnd]);
 
-    const fusionAccounts = async function (toAugment?: string) {
+    const fusionAccounts = useCallback(async function (toAugment?: string) {
         const toDestroy = mergeAccountGuidOrUndRef.current;
         if (toDestroy === undefined) return;
         if (toDestroy === toAugment) return;
@@ -381,9 +410,9 @@ function AddressBookPage({ isDark,
         const allIndividuals = await dotNetApi.appApiGetAllExposedIndividualsOrderedByContact();
         const individualsArray: FrontIndividual[] = JSON.parse(allIndividuals);
         setIndividuals(individualsArray);
-    };
+    }, [dotNetApi]);
 
-    const unmergeAccounts = async function (toDesolidarize?: string) {
+    const unmergeAccounts = useCallback(async function (toDesolidarize?: string) {
         if (toDesolidarize === undefined) return;
 
         await dotNetApi.appApiDesolidarizeIndividuals(toDesolidarize);
@@ -391,25 +420,81 @@ function AddressBookPage({ isDark,
         const allIndividuals = await dotNetApi.appApiGetAllExposedIndividualsOrderedByContact();
         const individualsArray: FrontIndividual[] = JSON.parse(allIndividuals);
         setIndividuals(individualsArray);
-    };
+    }, [dotNetApi]);
 
     const openSearchDocs = async () => {
         await dotNetApi.appApiOpenLink('https://docs.hai-vr.dev/docs/xyvr/search');
     };
 
-    const online = sortedIndividuals
+    const online = useMemo(() => sortedIndividuals
         .filter(individual => {
             return individual.accounts.some(account => account.onlineStatus !== OnlineStatus.Offline && account.mainSession && account.mainSession.knowledge !== LiveSessionKnowledge.Known)
+        }), [sortedIndividuals]);
+
+    // Sessions that have at least one known participant who is among the displayed individuals, in display order.
+    const filteredLiveSessions = useMemo(() => {
+        const visibleAccountKeys = new Set<string>();
+        for (const ind of sortedIndividuals) {
+            for (const acc of ind.accounts ?? []) {
+                visibleAccountKeys.add(`${acc.qualifiedAppName}\u0000${acc.inAppIdentifier}`);
+            }
+        }
+        const filtered = liveSessionArray
+            .filter(liveSession => liveSession.participants.some(p => p.isKnown &&
+                visibleAccountKeys.has(`${liveSession.qualifiedAppName}\u0000${p.knownAccount!.inAppIdentifier}`)
+            ));
+        const lowerDeprioritized = deprioritizedVirtualSpaceNames.map(name => name.toLowerCase());
+        const knownCount = (session: FrontLiveSession) => session.participants.filter(p => p.isKnown).length;
+        return filtered.sort((a, b) => {
+            const aSessionName = (a.inAppVirtualSpaceName || "").toLowerCase();
+            const bSessionName = (b.inAppVirtualSpaceName || "").toLowerCase();
+            const aDeprioritized = lowerDeprioritized.some(name => aSessionName.includes(name));
+            const bDeprioritized = lowerDeprioritized.some(name => bSessionName.includes(name));
+            if (aDeprioritized && !bDeprioritized) return 1;
+            if (!aDeprioritized && bDeprioritized) return -1;
+
+            const dKnownCount = knownCount(b) - knownCount(a); // Descending order (most participants first)
+            if (dKnownCount !== 0) return dKnownCount;
+
+            const aAttendance = a.currentAttendance || a.participants.length;
+            const bAttendance = b.currentAttendance || b.participants.length;
+            const dAttendance = bAttendance - aAttendance;
+            if (dAttendance !== 0) return dAttendance;
+
+            const aCapacity = a.sessionCapacity || a.virtualSpaceDefaultCapacity || 0;
+            const bCapacity = b.sessionCapacity || b.virtualSpaceDefaultCapacity || 0;
+            const dCapacity = bCapacity - aCapacity;
+            if (dCapacity !== 0) return -dCapacity; // Prioritize low capacity by negating it
+
+            return 0;
         });
-    const filteredLiveSessions = liveSessionArray
-        .filter(liveSession => liveSession.participants.some(p => p.isKnown &&
-            sortedIndividuals.some(ind =>
-                ind.accounts?.some(acc =>
-                    acc.qualifiedAppName === liveSession.qualifiedAppName &&
-                    acc.inAppIdentifier === p.knownAccount!.inAppIdentifier
-                )
-            )
-        ));
+    }, [liveSessionArray, sortedIndividuals, deprioritizedVirtualSpaceNames]);
+
+    // Index of all accounts, so that session participants are resolved without scanning every individual.
+    const accountIndex = useMemo(() => {
+        const index = new Map<string, KnownParticipant>();
+        for (const individual of individuals) {
+            for (const account of individual.accounts ?? []) {
+                const key = `${account.qualifiedAppName}\u0000${account.inAppIdentifier}`;
+                if (!index.has(key)) index.set(key, {individual, account});
+            }
+        }
+        return index;
+    }, [individuals]);
+
+    const knownParticipantsBySession = useMemo(() => {
+        const result = new Map<string, KnownParticipant[]>();
+        for (const liveSession of filteredLiveSessions) {
+            const known: KnownParticipant[] = [];
+            for (const participant of liveSession.participants) {
+                if (!participant.isKnown) continue;
+                const found = accountIndex.get(`${liveSession.qualifiedAppName}\u0000${participant.knownAccount!.inAppIdentifier}`);
+                if (found) known.push(found);
+            }
+            result.set(liveSession.guid, known);
+        }
+        return result;
+    }, [filteredLiveSessions, accountIndex]);
 
     // Calculate online user counts per named app
     const onlineUserCountPerApp = useMemo(() => {
@@ -596,33 +681,8 @@ function AddressBookPage({ isDark,
                     <div className="live-sessions-section">
                         <div className="live-sessions-grid">
                             {filteredLiveSessions
-                                .sort((a, b) => {
-                                    const aSessionName = (a.inAppVirtualSpaceName || "").toLowerCase();
-                                    const bSessionName = (b.inAppVirtualSpaceName || "").toLowerCase();
-                                    const aDeprioritized = deprioritizedVirtualSpaceNames.some(name => aSessionName.includes(name.toLowerCase()));
-                                    const bDeprioritized = deprioritizedVirtualSpaceNames.some(name => bSessionName.includes(name.toLowerCase()));
-                                    if (aDeprioritized && !bDeprioritized) return 1;
-                                    if (!aDeprioritized && bDeprioritized) return -1;
-                                    
-                                    const aKnownCount = a.participants.filter(p => p.isKnown).length;
-                                    const bKnownCount = b.participants.filter(p => p.isKnown).length;
-                                    const dKnownCount = bKnownCount - aKnownCount; // Descending order (most participants first)
-                                    if (dKnownCount !== 0) return dKnownCount;
-
-                                    const aAttendance = a.currentAttendance || a.participants.length;
-                                    const bAttendance = b.currentAttendance || b.participants.length;
-                                    const dAttendance = bAttendance - aAttendance;
-                                    if (dAttendance !== 0) return dAttendance;
-
-                                    const aCapacity = a.sessionCapacity || a.virtualSpaceDefaultCapacity || 0;
-                                    const bCapacity = b.sessionCapacity || b.virtualSpaceDefaultCapacity || 0;
-                                    const dCapacity = bCapacity - aCapacity;
-                                    if (dCapacity !== 0) return -dCapacity; // Prioritize low capacity by negating it
-
-                                    return 0;
-                                })
                                 .map((liveSession) => (
-                                    <LiveSession key={liveSession.guid} liveSession={liveSession} individuals={individuals} debugMode={debugMode} mini={false} resoniteShowSubSessions={resoniteShowSubSessions} setModalIndividual={setModalIndividual} portraits={portraits} />
+                                    <LiveSession key={liveSession.guid} liveSession={liveSession} knownParticipants={knownParticipantsBySession.get(liveSession.guid)} debugMode={debugMode} mini={false} resoniteShowSubSessions={resoniteShowSubSessions} setModalIndividual={setModalIndividual} portraits={portraits} />
                                 ))}
                         </div>
                     </div>
@@ -634,7 +694,7 @@ function AddressBookPage({ isDark,
                             individual.accounts
                                 .filter(account => account.onlineStatus !== OnlineStatus.Offline && account.mainSession && account.mainSession.knowledge !== LiveSessionKnowledge.Known)
                                 .map((account) => (
-                                    <Account account={account} imposter={false} showAlias={false} showNotes={false}
+                                    <Account key={`${account.qualifiedAppName}-${account.inAppIdentifier}`} account={account} imposter={false} showAlias={false} showNotes={false}
                                              debugMode={debugMode} isSessionView={true}
                                              clickOpensIndividual={individual} setModalIndividual={setModalIndividual}
                                              showSession={false} illustrativeDisplay={true} showAccountIcon={true} portrait={portraits} />)

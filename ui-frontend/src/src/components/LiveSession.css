@@ -32,6 +32,10 @@
 
 .live-session-background-image {
     border-radius: var(--ideal-border-radius);
+    /* Paint the thumbnail into its own compositing layer. Its grayscale filter and blend mode are expensive to paint,
+       and WebKitGTK (Linux) paints on the CPU: without a layer, they were repainted on every scroll frame and
+       whenever a card above moved, which made scrolling and new cards stutter. */
+    will-change: transform;
 }
 
 .live-sessions-section {
@@ -156,6 +160,23 @@
     background-color: var(--bg-secondary);
     padding: 2px 16px;
     border-radius: var(--ideal-border-radius);
+}
+
+/* A run of attendance squares: 10px squares every 13px (1px space before, 2px after), see LiveSession.tsx. */
+.participation-run {
+    display: inline-block;
+    height: 10px;
+    margin-top: 1px;
+    margin-bottom: -1px;
+    line-height: 0;
+}
+
+.participation-run-known {
+    background: repeating-linear-gradient(90deg, transparent 0 1px, var(--status-online) 1px 11px, transparent 11px 13px);
+}
+
+.participation-run-other {
+    background: repeating-linear-gradient(90deg, transparent 0 1px, var(--text-primary) 1px 11px, transparent 11px 13px);
 }
 
 .participation-squares {
