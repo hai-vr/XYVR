@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <Platforms>AnyCPU</Platforms>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <RootNamespace>XYVR.UI.Terminal</RootNamespace>
+        <AssemblyName>xyvr-cli</AssemblyName>
+        <OutputPath>$(MSBuildThisFileDirectory)/../build-cli</OutputPath>
+        <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\ui-backend\ui-backend.csproj"/>
+    </ItemGroup>
+</Project>
