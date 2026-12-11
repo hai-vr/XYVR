@@ -9,6 +9,7 @@ internal static class Apps
         "VRChat" => "VRC",
         "ChilloutVR" => "CVR",
         "Cluster" => "CLU",
+        "GenericServerViewer" => "BAS",
         _ => "???"
     };
 
@@ -16,8 +17,9 @@ internal static class Apps
     {
         "Resonite" => Color.Yellow,
         "VRChat" => Color.Cyan,
-        "ChilloutVR" => Color.Magenta,
+        "ChilloutVR" => Color.Orange,
         "Cluster" => Color.Green,
+        "GenericServerViewer" or "Server viewer" => Color.Red,
         _ => Color.Gray
     };
 

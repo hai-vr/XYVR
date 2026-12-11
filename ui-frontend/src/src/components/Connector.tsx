@@ -12,6 +12,7 @@ import {
     ConnectionAttemptResultType
 } from "../types/ConnectionAttemptTypes.ts";
 import {useTranslation} from "react-i18next";
+import {_D2} from "../haiUtils.ts";
 
 interface DeleteState {
     confirming: boolean;
@@ -43,10 +44,30 @@ const Connector = ({ connector, onDeleteClick, deleteState, onConnectorUpdated, 
         || connector.type === ConnectorType.ResoniteAPI && NamedApp.Resonite
         || connector.type === ConnectorType.ChilloutVRAPI && NamedApp.ChilloutVR
         || connector.type === ConnectorType.ClusterAPI && NamedApp.Cluster
+        || connector.type === ConnectorType.GenericServerViewer && NamedApp.GenericServerViewer
         || NamedApp.NotNamed;
 
+    const isServerViewer = connector.type === ConnectorType.GenericServerViewer;
+    const [newServer, setNewServer] = useState('');
+    const [serverError, setServerError] = useState(false);
+
+    const addServer = async () => {
+        if (!newServer.trim()) return;
+        const error = await dotNetApi.dataCollectionApiAddServer(connector.guid, newServer);
+        setServerError(!!error);
+        if (!error) {
+            setNewServer('');
+            onConnectorUpdated();
+        }
+    };
+
+    const removeServer = async (address: string) => {
+        await dotNetApi.dataCollectionApiRemoveServer(connector.guid, address);
+        onConnectorUpdated();
+    };
+
     const tempAccount: FrontConnectorAccount = {
-        inAppDisplayName: `Adding a new ${virtualApp == NamedApp.NotNamed && 'Offline' || virtualApp} connection...`,
+        inAppDisplayName: isServerViewer ? t('connectors.serverViewer.name') : `Adding a new ${virtualApp == NamedApp.NotNamed && 'Offline' || virtualApp} connection...`,
         qualifiedAppName: 'internal.imposter',
         inAppIdentifier: '???',
         namedApp: virtualApp,
@@ -113,7 +134,31 @@ const Connector = ({ connector, onDeleteClick, deleteState, onConnectorUpdated, 
                 <Account account={tempAccount as FrontAccount} debugMode={DISABLED_DEBUG_FLAGS} imposter={true} showAlias={false} showNotes={false} isSessionView={false} />
             )}
 
-            {!connector.isLoggedIn && (
+            {isServerViewer && (
+                <div className="input-fields">
+                    <h3 className="input-title">{t('connectors.servers.title')}</h3>
+                    {(connector.servers ?? []).map(address => (
+                        <div className="server-row" key={address}>
+                            <span>{_D2(address, debugMode, undefined, DemonstrationMode.Everything)}</span>
+                            <button type="button" className="icon-button" title={t('connectors.servers.remove', {address: _D2(address, debugMode, undefined, DemonstrationMode.Everything)})}
+                                    onClick={() => removeServer(address)}><X size={16}/></button>
+                        </div>
+                    ))}
+                    <input
+                        type={debugMode.demoMode !== DemonstrationMode.Disabled ? 'password' : 'text'}
+                        placeholder={t('connectors.servers.placeholder')}
+                        value={newServer}
+                        onChange={(e) => { setNewServer(e.target.value); setServerError(false); }}
+                        onKeyDown={(e) => e.key === 'Enter' && addServer()}
+                        className="login-input"
+                    />
+                    {serverError && <p className="warning-message">{t('connectors.servers.invalid')}</p>}
+                    <button onClick={() => addServer()} disabled={!newServer.trim()}>{t('connectors.servers.add')}</button>
+                    <p className="info-message">{t('connectors.servers.description')}</p>
+                </div>
+            )}
+
+            {!isServerViewer && !connector.isLoggedIn && (
                 <div className="input-fields">
                     {(connector.type !== 'Offline' && !isInTwoFactorMode) && (
                         <>

@@ -155,7 +155,7 @@ internal sealed partial class Tui
         _book.LoadSessions(sessions);
         Changed();
 
-        if (_book.Individuals.Count == 0)
+        if (_book.Individuals.Count == 0 && _connections.Count == 0)
         {
             _view = View.Connections;
             Notify("Your address book is empty. Add a connection, log in, then /refresh.", 30);

@@ -2,7 +2,7 @@
 import {AppIcon} from "./AppIcon.tsx";
 import Account from "./Account.tsx";
 import {type FrontLiveSession, LiveSessionMarker, type LiveSessionMarkerType} from "../types/LiveUpdateTypes.ts";
-import {type FrontAccount, type FrontIndividual} from "../types/CoreTypes.ts";
+import {type FrontAccount, type FrontIndividual, NamedApp} from "../types/CoreTypes.ts";
 import {type DebugFlags, DemonstrationMode} from "../types/DebugFlags.ts";
 import {_D, _D2} from "../haiUtils.ts";
 import {useTranslation} from "react-i18next";
@@ -193,7 +193,7 @@ export const LiveSession = React.memo(function LiveSession({
                         }}>
                             <span
                                 title={capacityStr}>{_D2(liveSession.inAppVirtualSpaceName || '', debugMode, undefined, DemonstrationMode.EverythingButSessionNames) || t('live.session.unnamed')}</span>
-                            {liveSession.inAppSessionName &&
+                            {liveSession.inAppSessionName && liveSession.namedApp !== NamedApp.GenericServerViewer &&
                                 <span className="live-session-name"
                                       title={capacityStr}>{_D2(liveSession.inAppSessionName || '', debugMode, undefined, DemonstrationMode.Everything) || t('live.session.unnamed')}</span>}
                         </div>
@@ -271,7 +271,7 @@ export const LiveSession = React.memo(function LiveSession({
                                 <Globe size={16}/>
                             </a>
                         )}
-                        <a
+                        {liveSession.namedApp !== NamedApp.GenericServerViewer && <a
                             onClick={makeGameClientJoinOrSelfInvite}
                             onAuxClick={(e) => e.button === 1 && makeGameClientJoinOrSelfInvite()}
                             onMouseDown={(e) => e.preventDefault()}
@@ -280,7 +280,7 @@ export const LiveSession = React.memo(function LiveSession({
                             title={t(supportedApp?.isJoinButtonMessage ? 'ui.inviteYourself.title' : 'ui.joinSession.title')}
                         >
                             {supportedApp?.isJoinButtonMessage && <Mail size={16} /> || <SquareArrowDownRight size={16}/>}
-                        </a>
+                        </a>}
                     </div>
                 </div>
             </div>

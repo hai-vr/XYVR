@@ -11,7 +11,9 @@ internal enum Color
     Blue = 94,
     Magenta = 95,
     Cyan = 36,
-    Gray = 90
+    Gray = 90,
+    /// Not one of the basic colors: values above 255 stand for 256 plus an index in the 256 color palette.
+    Orange = 256 + 208
 }
 
 internal readonly record struct Span(string Text, Color Color = Color.Default, bool Bold = false, Action? Click = null);
@@ -160,7 +162,13 @@ internal sealed class Screen : IDisposable
             sb.Append(Esc).Append('0');
             if (line.Selected) sb.Append(";7");
             if (span.Bold) sb.Append(";1");
-            if (_useColor && span.Color != Color.Default) sb.Append(';').Append((int)span.Color);
+            if (_useColor && span.Color != Color.Default)
+            {
+                var color = (int)span.Color;
+                sb.Append(';');
+                if (color > 255) sb.Append("38;5;").Append(color - 256);
+                else sb.Append(color);
+            }
             sb.Append('m').Append(span.Text);
         }
 

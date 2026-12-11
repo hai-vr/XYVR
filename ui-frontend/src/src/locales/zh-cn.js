@@ -86,4 +86,66 @@ export default {
     "settings.deprioritized.title": "降级虚拟空间", // Generated
     "settings.deprioritized.add.placeholder": "要降级的虚拟空间名称", // Generated
     "settings.deprioritized.add.button": "添加", // Generated
+    // V0.0.1-alpha.15
+    "ui.joinSession.title": "加入会话", // Generated
+    "settings.resonite.showSubSessions.title": "当用户处于多个会话时，在其当前聚焦的会话中显示其他会话", // Generated
+    "addressBook.search.hasAltAccount.example": "用于在同一应用中拥有多个账户的用户。", // Generated
+    // V0.0.1-alpha.16
+    "live.session.markers.vrcPublic": "公开", // Generated
+    "live.session.markers.vrcInvitePlus": "邀请+", // Generated
+    "live.session.markers.vrcInvite": "邀请", // Generated
+    "live.session.markers.vrcFriends": "好友", // Generated
+    "live.session.markers.vrcFriendsPlus": "好友+", // Generated
+    "live.session.markers.vrcGroup": "群组", // Generated
+    "live.session.markers.vrcGroupPublic": "群组公开", // Generated
+    "live.session.markers.vrcGroupPlus": "群组+", // Generated
+    "live.session.markers.resoniteAnyone": "任何人", // Generated
+    "live.session.markers.resoniteRegisteredUsers": "注册用户", // Generated
+    "live.session.markers.resoniteContactsPlus": "联系人+", // Generated
+    "live.session.markers.resoniteContacts": "联系人", // Generated
+    "live.session.markers.resoniteLAN": "局域网", // Generated
+    "live.session.markers.resonitePrivate": "私密", // Generated
+    "live.session.markers.cvrPublic": "公开", // Generated
+    "live.session.markers.cvrFriendsOfFriends": "好友的好友", // Generated
+    "live.session.markers.cvrFriends": "仅限好友", // Generated
+    "live.session.markers.cvrEveryoneCanInvite": "所有人可邀请", // Generated
+    "live.session.markers.cvrOwnerMustInvite": "需房主邀请", // Generated
+    "live.session.markers.cvrGroup": "仅限成员", // Generated
+    "live.session.markers.cvrGroupPlus": "成员的好友", // Generated
+    "live.session.markers.cvrGroupPublic": "群组公开", // Generated
+    "live.session.markers.vrcAgeVerificationRequired": "需要年龄验证", // Generated
+    "live.session.markers.resoniteHeadless": "无头服务器", // Generated
+    "account.copyLinkToProfile.title": "复制 {{app}} 个人资料链接", // Generated
+    "account.openSession.title": "打开 {{app}} 会话网页", // Generated
+    "account.copyLinkToSession.title": "复制 {{app}} 会话链接", // Generated
+    "ui.inviteYourself.title": "邀请自己加入此会话", // Generated
+    "live.session.markers.clusterEvent": "活动", // Generated
+    "searchFilter.onlineCount": "{{count}} 人在线", // Generated
+    "ui.switchToShowPortraits.title": "切换为显示头像", // Generated
+    "ui.switchToHidePortraits.title": "切换为隐藏头像", // Generated
+    "settings.resonite.title": "Resonite 设置", // Generated
+    "settings.languages.title": "语言", // Generated
+    "settings.privacy.link.label": "详细了解我们在隐私方面的考量。", // Generated
+    "settings.privacy.link.title": "在浏览器中打开隐私与数据考量文档", // Generated
+    "settings.dataCollection.collecting": "正在收集“{{name}}”的数据（{{accomplished}} / {{total}}）", // Generated
+    "settings.acknowledgements.title": "第三方致谢", // Generated
+    "settings.acknowledgements.integratedBy": "由 {{name}} 集成到 XYVR", // Generated
+    "settings.acknowledgements.maintainer": "维护者：{{name}}", // Generated
+    "settings.acknowledgements.license.button": "显示许可证", // Generated
+    "settings.acknowledgements.license.modalTitle": "{{title}} 的许可证", // Generated
+    // V0.0.1-alpha.18
+    "ui.compactMode.label": "紧凑模式", // Generated
+    "ui.showNotes.label": "显示备注", // Generated
+    "ui.includeNonContactsWithNotes.label": "包含有备注的非联系人", // Generated
+    "ui.showBios.label": "显示个人简介", // Generated
+    "addressBook.search.name.example": "用于搜索用户的当前名称。", // Generated
+    "connectors.addServerViewer.title": "创建用于监视服务器的连接", // Generated
+    "connectors.addServerViewer.label": "添加服务器查看器", // Generated
+    "connectors.serverViewer.name": "服务器查看器", // Generated
+    "connectors.servers.title": "要监视的 Basis 服务器", // Generated
+    "connectors.servers.description": "当服务器上至少有一名玩家时，它会显示在通讯录中。服务器每分钟检查一次。", // Generated
+    "connectors.servers.placeholder": "主机 或 主机:端口", // Generated
+    "connectors.servers.add": "添加服务器", // Generated
+    "connectors.servers.remove": "停止监视 {{address}}", // Generated
+    "connectors.servers.invalid": "不是有效的服务器地址。请使用“主机”或“主机:端口”格式。", // Generated
 }

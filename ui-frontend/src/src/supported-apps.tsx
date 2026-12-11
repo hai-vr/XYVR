@@ -3,6 +3,7 @@ import React from "react";
 import resoniteIcon from "./assets/Resonite_Wiki-Icon.png";
 import clusterIcon from "./assets/cluster.png";
 import cvrIcon from "./assets/cvr_logo_small.png";
+import {Server} from "lucide-react";
 import {LiveSessionMarker, type LiveSessionMarkerType} from "./types/LiveUpdateTypes.ts";
 import i18n from "./i18n.ts";
 
@@ -189,11 +190,44 @@ export const ClusterVRApp: SupportedApp = {
     }
 }
 
+export const GenericServerViewerApp: SupportedApp = {
+    namedApp: NamedApp.GenericServerViewer,
+    displayName: "Server Viewer",
+    searchTerm: 'server',
+    iconClass: 'genericserverviewer',
+    isSessionCapacityKnowable: true,
+    isTotalNumberOfUsersKnowable: true,
+    areOtherSessionUsersKnowable: true,
+    isJoinButtonMessage: false,
+    isSessionOpenableOnWeb: false,
+    hasLinkToProfile: false,
+    areFriendsCalledFriendsInsteadOfContact: false,
+    isKnowingInAppIdentifierRelevantForInAppFunctions: false,
+    canUserBeInMultipleSessionsSimultaneously: true,
+
+    getIcon(): React.ReactNode {
+        return <Server size={20}/>;
+    },
+
+    getAccessLevelText(_: LiveSessionMarkerType[]): string {
+        return '';
+    },
+
+    getSessionLink(_: string, __?: string): string {
+        return '';
+    },
+
+    getProfileLink(_: string): string {
+        return '';
+    }
+}
+
 export const SupportedAppsByNamedApp: Record<string, SupportedApp> = {
     [NamedApp.Resonite]: ResoniteApp,
     [NamedApp.VRChat]: VRChatApp,
     [NamedApp.ChilloutVR]: ChilloutVRApp,
     [NamedApp.Cluster]: ClusterVRApp,
+    [NamedApp.GenericServerViewer]: GenericServerViewerApp,
 };
 
 export const SupportedApps: SupportedApp[] = Object.values(SupportedAppsByNamedApp);

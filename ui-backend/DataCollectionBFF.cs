@@ -13,6 +13,8 @@ public interface IDataCollectionBFF
     Task<string> GetConnectors();
     Task<string> CreateConnector(string connectorType);
     Task DeleteConnector(string guid);
+    Task<string> AddServer(string guid, string address);
+    Task RemoveServer(string guid, string address);
     Task<string> TryLogin(string guid, string login__sensitive, string password__sensitive, string? twoFactorCode__sensitive, bool stayLoggedIn);
     Task<string> TryTwoFactor(string guid, bool isTwoFactorEmail, string twoFactorCode__sensitive, bool stayLoggedIn);
     Task<string> TryLogout(string guid);
@@ -114,6 +116,24 @@ public class DataCollectionBFF : IDataCollectionBFF
     {
         _appLifecycle.ConnectorsMgt.DeleteConnector(guid);
         await Scaffolding.SaveConnectors(_appLifecycle.ConnectorsMgt);
+        _appLifecycle.BasisServerMonitoring.Refresh();
+    });
+
+    /// Returns an empty string, or why the server could not be added.
+    public async Task<string> AddServer(string guid, string address) => await BFFUtils.LogErrors(this, async () =>
+    {
+        if (!_appLifecycle.ConnectorsMgt.AddServer(guid, address)) return "Not a server address. Use host or host:port.";
+
+        await Scaffolding.SaveConnectors(_appLifecycle.ConnectorsMgt);
+        _appLifecycle.BasisServerMonitoring.Refresh();
+        return "";
+    });
+
+    public async Task RemoveServer(string guid, string address) => await BFFUtils.LogErrors(this, async () =>
+    {
+        _appLifecycle.ConnectorsMgt.RemoveServer(guid, address);
+        await Scaffolding.SaveConnectors(_appLifecycle.ConnectorsMgt);
+        _appLifecycle.BasisServerMonitoring.Refresh();
     });
 
     public async Task<string> TryLogin(string guid, string login__sensitive, string password__sensitive, string? twoFactorCode__sensitive, bool stayLoggedIn) => await BFFUtils.LogErrors(this, async () =>

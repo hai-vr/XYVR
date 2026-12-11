@@ -72,6 +72,8 @@ internal sealed record Session
     public string? organizerName { get; init; }
 
     public int Attendance => Math.Max(currentAttendance ?? 0, participants.Count);
+    /// A watched server: only the number of players on it is known.
+    public bool IsServer => namedApp == "GenericServerViewer";
 }
 
 internal sealed record Participant
@@ -103,6 +105,8 @@ internal sealed record Connection
     public string guid { get; init; } = "";
     public string type { get; init; } = "";
     public ConnectionAccount? account { get; init; }
+    public List<string> servers { get; init; } = [];
+    public bool IsServerViewer => type == "GenericServerViewer";
     public bool isLoggedIn { get; init; }
 }
 

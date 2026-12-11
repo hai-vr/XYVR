@@ -24,5 +24,6 @@
 
     <ItemGroup>
       <ProjectReference Include="..\core\core.csproj" />
+      <ProjectReference Include="..\account-basis\account-basis.csproj" />
     </ItemGroup>
 </Project>

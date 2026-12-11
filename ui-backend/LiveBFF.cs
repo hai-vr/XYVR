@@ -77,7 +77,10 @@ public class LiveBFF : ILiveBFF
 
     private async Task WhenSessionUpdated(ImmutableLiveSession session)
     {
-        if (session.participants.Length == 0)
+        // Servers of a server viewer have no known participants, only a number of players.
+        var occupied = session.participants.Length > 0
+                       || session.namedApp == NamedApp.GenericServerViewer && session.currentAttendance > 0;
+        if (!occupied)
         {
             if (!_doWeCareAboutThisSessionGuid.Contains(session.guid))
             {
@@ -85,7 +88,7 @@ public class LiveBFF : ILiveBFF
             }
 
             _doWeCareAboutThisSessionGuid.Remove(session.guid);
-            XYVRLogging.WriteLine(this, $"All known participants have left {session.inAppVirtualSpaceName} in {session.namedApp}, so we will stop monitoring it (now monitoring {_doWeCareAboutThisSessionGuid.Count} sessions).");
+            XYVRLogging.WriteLine(this, $"Everyone has left {session.inAppVirtualSpaceName} in {session.namedApp}, so we will stop monitoring it (now monitoring {_doWeCareAboutThisSessionGuid.Count} sessions).");
         }
         else
         {

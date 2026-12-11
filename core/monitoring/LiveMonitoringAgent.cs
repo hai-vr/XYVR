@@ -10,9 +10,12 @@ public class LiveMonitoringAgent
     private readonly CancellationTokenSource _cancellationTokenSource;
 
     private Dictionary<string, ILiveMonitoring>? _liveMonitoringAgents;
+    private readonly ILiveMonitoring[] _withoutLogin;
 
-    public LiveMonitoringAgent(ConnectorManagement connectors, CredentialsManagement credentials, LiveStatusMonitoring monitoring, CancellationTokenSource cancellationTokenSource)
+    public LiveMonitoringAgent(ConnectorManagement connectors, CredentialsManagement credentials, LiveStatusMonitoring monitoring, CancellationTokenSource cancellationTokenSource,
+        params ILiveMonitoring[] withoutLogin)
     {
+        _withoutLogin = withoutLogin;
         _connectors = connectors;
         _credentials = credentials;
         _monitoring = monitoring;
@@ -35,6 +38,9 @@ public class LiveMonitoringAgent
             _liveMonitoringAgents = guidToLiveMonitorings
                 .Where(guidToLiveMonitoring => guidToLiveMonitoring.liveMonitoring != null)
                 .ToDictionary(monitoring => monitoring.guid, monitoring => monitoring.liveMonitoring!);
+
+            // These run whether or not any connection is logged in.
+            for (var i = 0; i < _withoutLogin.Length; i++) _liveMonitoringAgents[$"without-login-{i}"] = _withoutLogin[i];
 
             _credentials.OnConnectionConfirmed += WhenConnectionConfirmed;
             _credentials.OnLoggedOut += WhenLoggedOut;

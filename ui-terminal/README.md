@@ -49,6 +49,12 @@ Type to search. Type `/` for the commands, and `/help` for the keys and the sear
 Live sessions show how crowded they are next to the player count: one `▮` per five people (the last one may stand
 for fewer), green where they include people you know.
 
+### Watching Basis servers
+
+In Connections, add a "Server viewer", then give it server addresses (`host` or `host:port`). Their actions add or
+remove servers. Servers are asked for their player count once a minute. While at least one player is on a server, it
+is listed under Live in a group above the live sessions, the one with the most players first.
+
 Wide windows (100 columns or more) show the details of the selection next to the list.
 
 You can click the tabs, entries, buttons, links, names, menus and the hints at the bottom. Right click an entry for

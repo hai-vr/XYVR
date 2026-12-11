@@ -124,6 +124,19 @@ internal sealed class AddressBook
             .ToList();
     }
 
+    /// Watched servers with players on them, most players first. A search narrows them down by name or address.
+    public List<Session> Servers(string query)
+    {
+        var words = query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return _sessions
+            .Where(s => s.IsServer && s.currentAttendance is > 0)
+            .Where(s => words.All(w => $"{s.inAppVirtualSpaceName} {s.inAppSessionName}".Contains(w, StringComparison.OrdinalIgnoreCase)))
+            .OrderByDescending(s => s.currentAttendance)
+            .ThenBy(s => s.inAppVirtualSpaceName, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(s => s.inAppSessionIdentifier, StringComparer.Ordinal)
+            .ToList();
+    }
+
     /// People who are online somewhere that we can't see.
     public static List<(Individual individual, Account account)> OnlineElsewhere(IEnumerable<Individual> individuals) => individuals
         .SelectMany(i => i.accounts.Select(a => (individual: i, account: a)))

@@ -1,4 +1,5 @@
-﻿using XYVR.Core;
+﻿using XYVR.AccountAuthority.Basis;
+using XYVR.Core;
 using XYVR.Data.Collection;
 using XYVR.Scaffold;
 using XYVR.UI.Backend.AuxiliaryRepositories;
@@ -17,6 +18,8 @@ public class AppLifecycle
     public CredentialsManagement CredentialsMgt { get; private set; } = null!;
     public LiveStatusMonitoring LiveStatusMonitoring { get; private set; } = null!;
     public LiveMonitoringAgent LiveMonitoringAgent { get; private set; } = null!;
+    
+    public BasisServerMonitoring BasisServerMonitoring { get; private set; } = null!;
     
     public ProfileIllustrationRepository ProfileIllustrationRepository { get; private set; } = null!;
 
@@ -78,7 +81,8 @@ public class AppLifecycle
         ConnectorsMgt = new ConnectorManagement(await Scaffolding.OpenConnectors());
         CredentialsMgt = new CredentialsManagement(await Scaffolding.OpenCredentials(), _authorities);
         LiveStatusMonitoring = new LiveStatusMonitoring();
-        LiveMonitoringAgent = new LiveMonitoringAgent(ConnectorsMgt, CredentialsMgt, LiveStatusMonitoring, CancellationTokenSource);
+        BasisServerMonitoring = new BasisServerMonitoring(LiveStatusMonitoring, ConnectorsMgt.WatchedServers);
+        LiveMonitoringAgent = new LiveMonitoringAgent(ConnectorsMgt, CredentialsMgt, LiveStatusMonitoring, CancellationTokenSource, BasisServerMonitoring);
         
         ProfileIllustrationRepository = new ProfileIllustrationRepository(await Scaffolding.OpenProfileIllustrationStorage());
 

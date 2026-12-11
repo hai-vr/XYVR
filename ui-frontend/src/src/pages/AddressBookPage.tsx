@@ -25,7 +25,7 @@ import {
 } from 'lucide-react'
 import DarkModeToggleButton from "../components/DarkModeToggleButton.tsx";
 import {_D2} from "../haiUtils.ts";
-import {type FrontIndividual, type NamedAppType, OnlineStatus} from "../types/CoreTypes.ts";
+import {type FrontIndividual, NamedApp, type NamedAppType, OnlineStatus} from "../types/CoreTypes.ts";
 import {type FrontLiveSession, type FrontLiveUserUpdate, LiveSessionKnowledge} from "../types/LiveUpdateTypes.ts";
 import {type DebugFlags, DemonstrationMode} from "../types/DebugFlags.ts";
 import {type KnownParticipant, LiveSession} from "../components/LiveSession.tsx";
@@ -470,6 +470,21 @@ function AddressBookPage({ isDark,
         });
     }, [liveSessionArray, sortedIndividuals, deprioritizedVirtualSpaceNames]);
 
+    // Servers of a server viewer have no known participants. They form their own group above the other sessions,
+    // shown while someone is on them, most players first. A search narrows them down by name or address.
+    const serverSessions = useMemo(() => {
+        const words = debouncedSearchField.toLowerCase().split(/\s+/).filter(word => word);
+        const matches = (session: FrontLiveSession) => {
+            const text = `${session.inAppVirtualSpaceName ?? ''} ${session.inAppSessionName ?? ''}`.toLowerCase();
+            return words.every(word => text.includes(word));
+        };
+        return liveSessionArray
+            .filter(session => session.namedApp === NamedApp.GenericServerViewer && (session.currentAttendance ?? 0) > 0 && matches(session))
+            .sort((a, b) => (b.currentAttendance! - a.currentAttendance!)
+                || (a.inAppVirtualSpaceName ?? '').localeCompare(b.inAppVirtualSpaceName ?? '')
+                || a.inAppSessionIdentifier.localeCompare(b.inAppSessionIdentifier));
+    }, [liveSessionArray, debouncedSearchField]);
+
     // Index of all accounts, so that session participants are resolved without scanning every individual.
     const accountIndex = useMemo(() => {
         const index = new Map<string, KnownParticipant>();
@@ -625,7 +640,7 @@ function AddressBookPage({ isDark,
                     );
                 })()}
 
-                {debouncedSearchField && (totalFilteredCount === 0 || showHelp) && (
+                {debouncedSearchField && (totalFilteredCount === 0 && serverSessions.length === 0 || showHelp) && (
                     <div className="no-results-message">
                         <div className="no-results-icon"><Search size={48}/></div>
                         {!showHelp && <>
@@ -645,6 +660,7 @@ function AddressBookPage({ isDark,
                             <p><code className="inline-code-clickable" onClick={() => { setSearchField('has:alt '); focusSearchInput(); }}>has:alt</code> {t('addressBook.search.hasAltAccount.example')}</p>
                             <p><code className="inline-code-clickable" onClick={() => { setSearchField('on: '); focusSearchInput(); }}>on:</code> {t('addressBook.search.on.example')}</p>
                             {SupportedApps
+                                .filter(app => app.namedApp !== NamedApp.GenericServerViewer)
                                 .map(app => {
                                     return (
                                         <p key={app.namedApp}>
@@ -676,6 +692,16 @@ function AddressBookPage({ isDark,
                         </div>
                     )}
                 </div>
+
+                {serverSessions.length > 0 && (
+                    <div className="live-sessions-section">
+                        <div className="live-sessions-grid">
+                            {serverSessions.map((liveSession) => (
+                                <LiveSession key={liveSession.guid} liveSession={liveSession} debugMode={debugMode} mini={false} />
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 {filteredLiveSessions.length > 0 && (
                     <div className="live-sessions-section">

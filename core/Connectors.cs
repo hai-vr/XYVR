@@ -11,6 +11,9 @@ public class Connector
     public required LiveMode liveMode;
 
     public ConnectorAccount? account;
+
+    /// Server viewer connections only: the addresses being watched. Replaced as a whole when it changes.
+    public string[]? servers;
 }
 
 [Serializable]
@@ -29,7 +32,8 @@ public enum ConnectorType
     ResoniteAPI,
     VRChatAPI,
     ChilloutVRAPI,
-    ClusterAPI
+    ClusterAPI,
+    GenericServerViewer,
 }
 
 public enum RefreshMode

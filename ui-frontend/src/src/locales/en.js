@@ -139,4 +139,13 @@
     "ui.includeNonContactsWithNotes.label": "Include non-Contacts with Notes",
     "ui.showBios.label": "Show bios",
     "addressBook.search.name.example": "to search in current user names.",
+    "connectors.addServerViewer.title": "Create a connection to watch servers",
+    "connectors.addServerViewer.label": "Add server viewer",
+    "connectors.serverViewer.name": "Server viewer",
+    "connectors.servers.title": "Basis servers to watch",
+    "connectors.servers.description": "A server shows in the address book while at least one player is on it. Servers are checked once a minute.",
+    "connectors.servers.placeholder": "host or host:port",
+    "connectors.servers.add": "Add server",
+    "connectors.servers.remove": "Stop watching {{address}}",
+    "connectors.servers.invalid": "Not a server address. Use host or host:port.",
 }

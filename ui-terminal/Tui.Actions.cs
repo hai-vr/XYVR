@@ -70,7 +70,7 @@ internal sealed partial class Tui
 
     private List<Session> JoinableSessions()
     {
-        if (SelectedSession() is { } session) return [session];
+        if (SelectedSession() is { } session) return session.IsServer ? [] : [session]; // Servers can't be joined from here
 
         return SelectedIndividual()?.accounts
             .Where(a => a.InKnownSession)
@@ -184,7 +184,7 @@ internal sealed partial class Tui
 
     // --- Connections
 
-    private static string ConnectionApp(string type) => type.Replace("API", "");
+    private static string ConnectionApp(string type) => type == "GenericServerViewer" ? "Server viewer" : type.Replace("API", "");
 
     private void OpenConnectionActions()
     {
@@ -195,7 +195,17 @@ internal sealed partial class Tui
         {
             var app = ConnectionApp(connection.type);
             var items = new List<MenuItem>();
-            if (connection.type != "Offline")
+            if (connection.IsServerViewer)
+            {
+                items.Add(new MenuItem("Add a server…", () => AddServer(connection)));
+                items.AddRange(connection.servers.Select(address => new MenuItem($"Stop watching {World(address)}", async () =>
+                {
+                    await Task.Run(() => _app.DataCollectionBff.RemoveServer(connection.guid, address));
+                    await ReloadConnections();
+                    Notify("Removed.");
+                })));
+            }
+            else if (connection.type != "Offline")
             {
                 items.Add(connection.isLoggedIn
                     ? new MenuItem("Log out", () => LogOut(connection))
@@ -215,12 +225,31 @@ internal sealed partial class Tui
     private void AddConnection() => Choose("Add a connection to which app?", new[] { "VRChat", "Resonite", "ChilloutVR", "Cluster" }
         .Select(app => new MenuItem(app, async () =>
         {
-            await Task.Run(() => _app.DataCollectionBff.CreateConnector(app + "API"));
-            await ReloadConnections();
-            var created = _connections[^1];
-            _selected[View.Connections] = created.guid;
-            await LogIn(created);
+            await LogIn(await CreateConnection(app + "API"));
+        }))
+        .Append(new MenuItem("Server viewer (Basis servers)", async () =>
+        {
+            await AddServer(await CreateConnection("GenericServerViewer"));
         })));
+
+    private async Task<Connection> CreateConnection(string type)
+    {
+        await Task.Run(() => _app.DataCollectionBff.CreateConnector(type));
+        await ReloadConnections();
+        var created = _connections[^1];
+        _selected[View.Connections] = created.guid;
+        return created;
+    }
+
+    private async Task AddServer(Connection connection)
+    {
+        var address = await Ask("Basis server (host or host:port)", hint: "It shows under Live while at least one player is on it.");
+        if (string.IsNullOrWhiteSpace(address)) return;
+
+        var error = await Task.Run(() => _app.DataCollectionBff.AddServer(connection.guid, address));
+        await ReloadConnections();
+        Notify(error == "" ? "Watching it." : error, 10);
+    }
 
     // Passwords and codes are handed to the backend, and are neither kept nor logged here.
     private async Task LogIn(Connection connection)

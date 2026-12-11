@@ -136,6 +136,7 @@ internal record FrontConnector
     public RefreshMode refreshMode { get; init; }
     public LiveMode liveMode { get; init; }
     public FrontConnectorAccount? account { get; init; }
+    public string[] servers { get; init; } = [];
 
     public bool isLoggedIn { get; init; }
 
@@ -149,6 +150,7 @@ internal record FrontConnector
             refreshMode = connector.refreshMode,
             liveMode = connector.liveMode,
             account = connector.account != null ? FrontConnectorAccount.FromCore(connector.account) : null,
+            servers = connector.servers ?? [],
 
             isLoggedIn = isLoggedIn,
         };

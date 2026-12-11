@@ -223,7 +223,13 @@ internal sealed partial class Tui
                 break;
             case View.Live:
                 var individuals = _book.Filter(search, _contactsOnly);
-                _entries = _book.Sessions(individuals).Select(s => new Entry(s.guid, (width, _) => SessionRows(s, width))).ToList();
+                // Watched servers are their own group, always above the sessions.
+                var servers = _book.Servers(_query);
+                _entries = servers.Select((s, index) => new Entry(s.guid, (width, _) => ServerRows(s, index == 0, width))).ToList();
+                _entries.AddRange(_book.Sessions(individuals).Select((s, index) => new Entry(s.guid, (width, _) =>
+                    index == 0 && servers.Count > 0
+                        ? SessionRows(s, width).Prepend(new Line(" Live sessions", Color.Gray, true)).ToList()
+                        : SessionRows(s, width))));
                 var elsewhere = AddressBook.OnlineElsewhere(individuals);
                 _entries.AddRange(elsewhere.Select((it, index) => new Entry($"@{it.individual.guid}\n{it.account.Key}", (width, _) => ElsewhereRows(it.individual, it.account, index == 0, width))));
                 break;
@@ -386,7 +392,8 @@ internal sealed partial class Tui
 
     private string WorldName(Session session)
     {
-        var name = World(session.inAppSessionName);
+        // The session name of a server is its address, which is shown on its own line.
+        var name = session.IsServer ? "" : World(session.inAppSessionName);
         var world = World(session.inAppVirtualSpaceName);
         if (name != "" && world != "" && name != world) return $"{world} · {name}";
 
@@ -490,6 +497,14 @@ internal sealed partial class Tui
         return rows;
     }
 
+    private List<Line> ServerRows(Session session, bool isFirst, int width)
+    {
+        var rows = SessionRows(session, width);
+        if (isFirst) rows.Insert(0, new Line(" Servers", Color.Gray, true));
+
+        return rows;
+    }
+
     private List<Line> ElsewhereRows(Individual individual, Account account, bool isFirst, int width)
     {
         var (symbol, color) = Apps.StatusSymbol(account.onlineStatus, false);
@@ -505,6 +520,14 @@ internal sealed partial class Tui
     private List<Line> ConnectionRows(Connection connection)
     {
         var app = ConnectionApp(connection.type);
+        if (connection.IsServerViewer)
+        {
+            var header = new Line(" ").Add("● ", connection.servers.Count > 0 ? Color.Green : Color.Gray)
+                .Add(app, Apps.ColorOf(app), true)
+                .Add(connection.servers.Count == 0 ? "  no servers yet" : $"  watching {connection.servers.Count}", Color.Gray);
+            return connection.servers.Select(address => new Line("     " + World(address), Color.Gray)).Prepend(header).ToList();
+        }
+
         var line = new Line(" ").Add(connection.isLoggedIn ? "● " : "○ ", connection.isLoggedIn ? Color.Green : Color.Gray)
             .Add(app.PadRight(12), Apps.ColorOf(app), true)
             .Add(Name(connection.account?.inAppDisplayName) is { Length: > 0 } name ? name : "(never logged in)")
@@ -585,9 +608,10 @@ internal sealed partial class Tui
     {
         var lines = new List<Line>();
         AddWrapped(lines, WorldName(session), width, bold: true);
-        var count = new Line(session.namedApp, Apps.ColorOf(session.namedApp)).Add($"  {Capacity(session)}", Color.Gray);
+        var count = new Line(session.IsServer ? "Basis server" : session.namedApp, Apps.ColorOf(session.namedApp)).Add($"  {Capacity(session)}", Color.Gray);
         AddCrowd(count, session);
         lines.Add(count.Add($"  {Apps.AccessLevel(session)}", Color.Gray));
+        if (session.IsServer) AddWrapped(lines, World(session.inAppSessionName), width, Color.Gray);
         if (!string.IsNullOrWhiteSpace(session.organizerName)) AddWrapped(lines, "Organized by " + Name(session.organizerName), width, Color.Gray);
         if (Apps.SessionLink(session) is { } link) AddWrapped(lines, Name(link), width, Color.Blue, click: () => Open(link));
 
