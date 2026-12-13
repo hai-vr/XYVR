@@ -14,6 +14,7 @@ public static class XYVRLogging
         try
         {
             var logPath = Path.Combine(Path.GetDirectoryName(typeof(XYVRLogging).Assembly.Location)!, "Latest.log");
+            KeepPreviousLog(logPath);
             LogFile = new StreamWriter(logPath);
             
             OnErrorLog += (msg) => {
@@ -29,6 +30,26 @@ public static class XYVRLogging
             ErrorWriteLine(typeof(XYVRLogging), e);
         }
     }
+    /// Keeps the log of the previous run as Previous.log, so that it can be read after a crash and a restart.
+    private static void KeepPreviousLog(string logPath)
+    {
+        try
+        {
+            if (!File.Exists(logPath)) return;
+
+            // Fails if another XYVR is writing to it, in which case its log must stay where it is.
+            using (new FileStream(logPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+            }
+
+            File.Move(logPath, Path.Combine(Path.GetDirectoryName(logPath)!, "Previous.log"), true);
+        }
+        catch (Exception e)
+        {
+            ErrorWriteLine(typeof(XYVRLogging), e);
+        }
+    }
+
     public static void CleanupLogFile()
     {
         LogFile?.Flush();

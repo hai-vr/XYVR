@@ -60,6 +60,8 @@ public class AppLifecycle
 
         // Setting up the log file must be done after the lock has been acquired.
         XYVRLogging.SetupLogFile();
+        // A crash would otherwise only be printed to the console, which may be gone by the time someone looks.
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => XYVRLogging.ErrorWriteLine(this, $"Unhandled exception: {e.ExceptionObject}");
         XYVRLogging.WriteLine(this, "Application startup");
         XYVRLogging.WriteLine(this, $"Version is {VERSION.version}");
     }

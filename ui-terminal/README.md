@@ -62,7 +62,7 @@ its actions, and use the wheel to scroll. While the mouse is on, most terminals 
 `/mouse` or `--no-mouse` turns it off. On Windows only the keyboard works.
 
 `/copy` relies on the terminal supporting the OSC 52 clipboard sequence, which some do not.
-Set `NO_COLOR` to turn colors off. The log is in `build-cli/Latest.log`.
+Set `NO_COLOR` to turn colors off. The log is in `build-cli/Latest.log`, and the one of the run before in `build-cli/Previous.log`.
 
 ## Showing your screen
 
