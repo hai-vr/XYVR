@@ -304,7 +304,7 @@ internal sealed partial class Tui
             var combined = new Line { EntryKey = row.EntryKey };
             // The highlight of the selected row must not spill into the side panel.
             var spans = row.Spread();
-            combined.Spans.AddRange(row.Selected ? spans.Select(s => s with { Color = Color.Magenta, Bold = true }) : spans);
+            combined.Spans.AddRange(row.Selected ? spans.Select(s => s with { Color = Color.Magenta, Bold = !s.Dim }) : spans);
             combined.Add(" │ ", Color.Gray);
             if (i < side.Count) combined.Spans.AddRange(side[i].Spread());
             list[i] = combined;
@@ -392,13 +392,20 @@ internal sealed partial class Tui
 
     private string WorldName(Session session)
     {
+        var (main, instance) = WorldNameParts(session);
+        return main + instance;
+    }
+
+    /// The name of the session, and what follows it: the arrow and the instance name, if it has one of its own.
+    private (string main, string instance) WorldNameParts(Session session)
+    {
         // The session name of a server is its address, which is shown on its own line.
         var name = session.IsServer ? "" : Text.Clean(session.inAppSessionName);
         var world = Text.Clean(session.inAppVirtualSpaceName);
         // Compared before censoring: a session named after its world has no name of its own.
-        if (name != "" && world != "" && name != world) return $"{World(world)} → {Instance(name)}";
+        if (name != "" && world != "" && name != world) return (World(world), $" → {Instance(name)}");
 
-        return world != "" ? World(world) : name != "" ? Instance(name) : "Unknown world";
+        return (world != "" ? World(world) : name != "" ? Instance(name) : "Unknown world", "");
     }
 
     private static string Capacity(Session session)
@@ -473,8 +480,12 @@ internal sealed partial class Tui
 
     private List<Line> SessionRows(Session session, int width)
     {
+        var (main, instance) = WorldNameParts(session);
+        var room = Math.Max(10, width - 31 - CrowdSize(session));
+        main = Text.Truncate(main, room);
         var title = new Line(" ").Add(Apps.Short(session.namedApp), Apps.ColorOf(session.namedApp)).Add(" ")
-            .Add(Text.Truncate(WorldName(session), Math.Max(10, width - 31 - CrowdSize(session))), Color.Default, true)
+            .Add(main, Color.Default, true)
+            .AddDim(Text.Truncate(instance, room - Text.Width(main)))
             .Add($"  {Capacity(session)}", Color.Cyan);
         AddCrowd(title, session);
         title.Add($"  {Apps.AccessLevel(session)}", Color.Gray);

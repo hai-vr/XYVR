@@ -16,7 +16,8 @@ internal enum Color
     Orange = 256 + 208
 }
 
-internal readonly record struct Span(string Text, Color Color = Color.Default, bool Bold = false, Action? Click = null);
+/// Dim pieces are secondary: they stay weaker than their neighbours, also on the selected row.
+internal readonly record struct Span(string Text, Color Color = Color.Default, bool Bold = false, Action? Click = null, bool Dim = false);
 
 /// One row of the screen, made of colored pieces.
 internal sealed class Line
@@ -39,6 +40,12 @@ internal sealed class Line
     public Line Add(string text, Color color = Color.Default, bool bold = false, Action? click = null)
     {
         if (text.Length > 0) Spans.Add(new Span(text, color, bold, click));
+        return this;
+    }
+
+    public Line AddDim(string text)
+    {
+        if (text.Length > 0) Spans.Add(new Span(text, Color.Gray, Dim: true));
         return this;
     }
 
@@ -162,6 +169,8 @@ internal sealed class Screen : IDisposable
             sb.Append(Esc).Append('0');
             if (line.Selected) sb.Append(";7");
             if (span.Bold) sb.Append(";1");
+            // Gray is dim enough by itself. Elsewhere, such as in the selection color, the faint attribute does it.
+            if (span.Dim && span.Color != Color.Gray) sb.Append(";2");
             if (_useColor && span.Color != Color.Default)
             {
                 var color = (int)span.Color;
