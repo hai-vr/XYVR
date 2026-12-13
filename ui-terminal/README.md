@@ -67,7 +67,7 @@ Set `NO_COLOR` to turn colors off. The log is in `build-cli/Latest.log`, and the
 ## Showing your screen
 
 `/censor` replaces names, notes, profiles, statuses, links, world names and what you type with blocks.
-`/censor-people` keeps world and session names readable. Start with `--censor` or `--censor-people` so that nothing
+`/censor-people` keeps world names readable, but still hides instance names. Start with `--censor` or `--censor-people` so that nothing
 shows before you switch it on. Links are not opened while censored. Copying one still copies the real link.
 
 ## Differences with the graphical version

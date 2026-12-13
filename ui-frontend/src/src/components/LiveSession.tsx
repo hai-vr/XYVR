@@ -195,7 +195,7 @@ export const LiveSession = React.memo(function LiveSession({
                                 title={capacityStr}>{_D2(liveSession.inAppVirtualSpaceName || '', debugMode, undefined, DemonstrationMode.EverythingButSessionNames) || t('live.session.unnamed')}</span>
                             {liveSession.inAppSessionName && liveSession.namedApp !== NamedApp.GenericServerViewer &&
                                 <span className="live-session-name"
-                                      title={capacityStr}>{_D2(liveSession.inAppSessionName || '', debugMode, undefined, DemonstrationMode.Everything) || t('live.session.unnamed')}</span>}
+                                      title={capacityStr}>{_D2(liveSession.inAppSessionName || '', debugMode) || t('live.session.unnamed')}</span>}
                         </div>
                     </div>
                 </div>

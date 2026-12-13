@@ -8,7 +8,7 @@ internal enum CensorMode
     Off,
     Everything,
 
-    /// World and session names stay readable.
+    /// World names stay readable.
     People
 }
 
@@ -31,6 +31,9 @@ internal sealed partial class Tui
     private string Prose(string? text) => Censored ? Blocks(text ?? "", true) : text ?? "";
 
     private string World(string? text) => Censor == CensorMode.Everything ? Blocks(Text.Clean(text), true) : Text.Clean(text);
+
+    /// Instance names can give away who is there: hidden whenever censored, unlike world names.
+    private string Instance(string? text) => Censored ? Blocks(Text.Clean(text), true) : Text.Clean(text);
 
     private static string Blocks(string text, bool keepSpaces)
     {

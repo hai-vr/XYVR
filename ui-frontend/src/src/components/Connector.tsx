@@ -139,8 +139,8 @@ const Connector = ({ connector, onDeleteClick, deleteState, onConnectorUpdated, 
                     <h3 className="input-title">{t('connectors.servers.title')}</h3>
                     {(connector.servers ?? []).map(address => (
                         <div className="server-row" key={address}>
-                            <span>{_D2(address, debugMode, undefined, DemonstrationMode.Everything)}</span>
-                            <button type="button" className="icon-button" title={t('connectors.servers.remove', {address: _D2(address, debugMode, undefined, DemonstrationMode.Everything)})}
+                            <span>{_D2(address, debugMode, undefined, DemonstrationMode.EverythingButSessionNames)}</span>
+                            <button type="button" className="icon-button" title={t('connectors.servers.remove', {address: _D2(address, debugMode, undefined, DemonstrationMode.EverythingButSessionNames)})}
                                     onClick={() => removeServer(address)}><X size={16}/></button>
                         </div>
                     ))}

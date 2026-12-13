@@ -393,11 +393,12 @@ internal sealed partial class Tui
     private string WorldName(Session session)
     {
         // The session name of a server is its address, which is shown on its own line.
-        var name = session.IsServer ? "" : World(session.inAppSessionName);
-        var world = World(session.inAppVirtualSpaceName);
-        if (name != "" && world != "" && name != world) return $"{world} · {name}";
+        var name = session.IsServer ? "" : Text.Clean(session.inAppSessionName);
+        var world = Text.Clean(session.inAppVirtualSpaceName);
+        // Compared before censoring: a session named after its world has no name of its own.
+        if (name != "" && world != "" && name != world) return $"{World(world)} → {Instance(name)}";
 
-        return world != "" ? world : name != "" ? name : "Unknown world";
+        return world != "" ? World(world) : name != "" ? Instance(name) : "Unknown world";
     }
 
     private static string Capacity(Session session)
