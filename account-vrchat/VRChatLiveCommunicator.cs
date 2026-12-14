@@ -429,7 +429,10 @@ internal class VRChatLiveCommunicator
             await QueueSessionFetchIfApplicable(content.location);
         }
                 
-        OnlineStatus? onlineStatus = content.user != null ? ParseStatus(content.user.status, content.user.platform) : null;
+        // When the local user leaves VRChat, "user-location" has an offline location, while the user status may still say "active".
+        OnlineStatus? onlineStatus = content.location is "offline" or "offline:offline" ? OnlineStatus.Offline
+            : content.user != null ? ParseStatus(content.user.status, content.user.platform)
+            : null;
         var figureOutSessionStateOrNull = session != null ? new ImmutableLiveUserSessionState
         {
             knowledge = LiveUserSessionKnowledge.Known,
@@ -538,7 +541,7 @@ internal class VRChatLiveCommunicator
                 knowledge = LiveUserSessionKnowledge.PrivateWorld,
             };
         }
-        else if (content.location == "traveling")
+        else if (content.location is "traveling" or "traveling:traveling")
         {
             return new ImmutableLiveUserSessionState
             {
