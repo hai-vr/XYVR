@@ -17,7 +17,7 @@ internal static class Apps
     {
         "Resonite" => Color.Yellow,
         "VRChat" => Color.Cyan,
-        "ChilloutVR" => Color.Orange,
+        "ChilloutVR" => Color.ChilloutVR,
         "Cluster" => Color.Green,
         "GenericServerViewer" or "Server viewer" => Color.Red,
         _ => Color.Gray

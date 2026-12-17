@@ -12,8 +12,28 @@ internal enum Color
     Magenta = 95,
     Cyan = 36,
     Gray = 90,
-    /// Not one of the basic colors: values above 255 stand for 256 plus an index in the 256 color palette.
-    Orange = 256 + 208
+    /// Not one of the basic colors: see Palette.Rgb.
+    ChilloutVR = Palette.Rgb | 0xE43600
+}
+
+internal static class Palette
+{
+    /// Flags a Color value as holding a 24-bit color.
+    public const int Rgb = 1 << 24;
+
+    private static readonly bool TrueColor = Environment.GetEnvironmentVariable("COLORTERM") is "truecolor" or "24bit";
+
+    /// The parameters which select this color in an escape sequence.
+    public static string Code(Color color)
+    {
+        var value = (int)color;
+        if ((value & Rgb) == 0) return value.ToString();
+        if (TrueColor) return $"38;2;{(value >> 16) & 255};{(value >> 8) & 255};{value & 255}";
+
+        // Nearest entry of the 256 color palette, within its 6x6x6 cube.
+        static int Level(int channel) => channel < 48 ? 0 : channel < 115 ? 1 : (channel - 35) / 40;
+        return $"38;5;{16 + 36 * Level((value >> 16) & 255) + 6 * Level((value >> 8) & 255) + Level(value & 255)}";
+    }
 }
 
 /// Dim pieces are secondary: they stay weaker than their neighbours, also on the selected row.
@@ -173,10 +193,7 @@ internal sealed class Screen : IDisposable
             if (span.Dim && span.Color != Color.Gray) sb.Append(";2");
             if (_useColor && span.Color != Color.Default)
             {
-                var color = (int)span.Color;
-                sb.Append(';');
-                if (color > 255) sb.Append("38;5;").Append(color - 256);
-                else sb.Append(color);
+                sb.Append(';').Append(Palette.Code(span.Color));
             }
             sb.Append('m').Append(span.Text);
         }
