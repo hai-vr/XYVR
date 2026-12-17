@@ -15,6 +15,7 @@ public partial class MainWindow : Window
     public App AppHandle { get; private set; }
 
     private readonly JsonSerializerSettings _serializer;
+    private bool _applicationClosed;
 
     public MainWindow()
     {
@@ -24,19 +25,38 @@ public partial class MainWindow : Window
         Title = XYVRValues.ApplicationTitle;
         
         Loaded += (sender, evt) => _ = MWL(sender, evt);
-        Closed += async (sender, evt) => await OnClosed(sender, evt);
+        Closed += (sender, evt) => SaveAndCloseApplication();
     }
 
-    private async Task OnClosed(object? sender, EventArgs e)
+    /// Called when the window is closed, and earlier when Windows ends the session (see App.OnSessionEnding).
+    /// This blocks the UI thread until everything is saved; nothing in here may wait on the dispatcher.
+    internal void SaveAndCloseApplication()
     {
-        await AppHandle.Lifecycle.PreferencesBff.EditPrefs(preferences => preferences with
+        if (_applicationClosed) return;
+        _applicationClosed = true;
+        
+        var lifecycle = ((App)Application.Current).Lifecycle;
+        if (lifecycle.PreferencesBff != null)
         {
-            windowWidth = Width,
-            windowHeight = Height,
-            windowTop = Top,
-            windowLeft = Left
-        });
-        await AppHandle.Lifecycle.WhenApplicationCloses();
+            // Read on the UI thread, as the edit runs on another thread so that it can't wait on the dispatcher.
+            var (width, height, top, left) = (Width, Height, Top, Left);
+            try
+            {
+                Task.Run(() => lifecycle.PreferencesBff.EditPrefs(preferences => preferences with
+                {
+                    windowWidth = width,
+                    windowHeight = height,
+                    windowTop = top,
+                    windowLeft = left
+                })).Wait();
+            }
+            catch (Exception e)
+            {
+                // The rest must still be saved.
+                XYVRLogging.ErrorWriteLine(this, e.GetBaseException());
+            }
+        }
+        lifecycle.WhenApplicationCloses().Wait();
     }
 
     private async Task MWL(object sender, RoutedEventArgs evt)

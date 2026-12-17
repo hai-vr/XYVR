@@ -258,8 +258,8 @@ public static class Scaffolding
             serialized = EncryptionOfSessionData.EncryptString(serialized, encryptionKey);
         }
         
-        // FIXME: If the disk is full, this WILL corrupt the data that already exists, causing irrepairable loss.
-        await File.WriteAllTextAsync(fileName, serialized, Encoding);
+        // Written to a temporary file first, so that a full disk or being killed mid-write does not corrupt the data that already exists.
+        await XYVRFiles.WriteAllTextSafelyAsync(fileName, serialized, Encoding);
         if (tableName != null)
         {
             _sqlite.SetString(tableName, serialized);

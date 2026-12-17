@@ -30,6 +30,9 @@ public class AppLifecycle
     private readonly Func<Func<Task>, Task> _dispatchAsyncFn;
     private Func<EventToSendToReact, Task> _scriptRunnerFn = null!;
     private CancellationTokenSource CancellationTokenSource;
+    private bool _closed;
+
+    private static readonly TimeSpan SlowClosingStepTimeout = TimeSpan.FromSeconds(2);
 
     public AppLifecycle(Action<Action> dispatchFn, Func<Func<Task>, Task> dispatchAsyncFn)
     {
@@ -93,45 +96,63 @@ public class AppLifecycle
         _ = Task.Run(() => LiveBff.StartMonitoring()); // don't wait this;
     }
 
+    /// Can be called more than once (Windows session end, then the window closing); only the first call closes the application.
+    /// This may be called on the UI thread, which can't serve the dispatcher while it waits here: the steps run on other threads,
+    /// and the ones that may wait on the network or the dispatcher have a time limit, as Windows only gives about 5 seconds at session end.
     public async Task WhenApplicationCloses()
     {
+        if (_closed) return;
+        _closed = true;
+        
         XYVRLogging.WriteLine(this, "We're about to start the synchronous Task to close the application.");
-        Task.Run(async () =>
+        XYVRLogging.WriteLine(this, "Application is closing.");
+        
+        // The preferences are saved first, so that nothing slow can delay them.
+        RunClosingStep("Saving...", "Executed PreferencesBff.OnClosed", () => PreferencesBff.OnClosed(), Timeout.InfiniteTimeSpan);
+        
+        // This will cause the live monitoring tokens to cancel.
+        RunClosingStep("Stopping live monitoring...", "Executed LiveBff.OnClosed", () => LiveBff.OnClosed(), SlowClosingStepTimeout);
+        
+        // Saved after live monitoring stops (or gives up), as live monitoring fills the caches that the authorities save.
+        RunClosingStep("Saving authorities...", "Saved all authorities", async () =>
         {
-            XYVRLogging.WriteLine(this, "Application is closing.");
-            try
+            foreach (var authority in _authorities)
             {
-                XYVRLogging.WriteLine(this, "Saving...");
-                
-                await PreferencesBff.OnClosed();
-                XYVRLogging.WriteLine(this, "Executed PreferencesBff.OnClosed");
-                
-                // This will cause the live monitoring tokens to cancel.
-                await LiveBff.OnClosed();
-                XYVRLogging.WriteLine(this, "Executed LiveBff.OnClosed");
-                
-                foreach (var authority in _authorities)
-                {
-                    await authority.SaveWhateverNecessary();
-                    XYVRLogging.WriteLine(this, $"Saved authority of type {authority.GetType().Name}");
-                }
-                
-                XYVRLogging.WriteLine(this, "Cancelling token...");
-                await CancellationTokenSource.CancelAsync();
-
-                XYVRLogging.WriteLine(this, "WhenApplicationCloses has executed successfully");
+                await authority.SaveWhateverNecessary();
+                XYVRLogging.WriteLine(this, $"Saved authority of type {authority.GetType().Name}");
             }
-            catch (Exception exception)
-            {
-                XYVRLogging.ErrorWriteLine(this, $"WhenApplicationCloses raised an error: {exception.Message}");
-                XYVRLogging.ErrorWriteLine(this, exception);
-                throw;
-            }
-        }).Wait();
-        XYVRLogging.WriteLine(this, "We waited for the Task to end; we're now past the Wait() instruction.");
+        }, Timeout.InfiniteTimeSpan);
+        
+        RunClosingStep("Cancelling token...", "Token cancelled", () => CancellationTokenSource.CancelAsync(), SlowClosingStepTimeout);
+        
+        XYVRLogging.WriteLine(this, "We waited for the closing steps to end.");
         Scaffolding.CloseDatabase();
         XYVRLogging.WriteLine(this, "We have closed the database. We are about to flush the log file; no more logs after that.");
         XYVRLogging.CleanupLogFile();
+    }
+
+    private void RunClosingStep(string startMessage, string endMessage, Func<Task> step, TimeSpan timeout)
+    {
+        XYVRLogging.WriteLine(this, startMessage);
+        try
+        {
+            // Task.Run so that the step does not try to continue on the thread that is waiting for it.
+            if (Task.Run(step).Wait(timeout))
+            {
+                XYVRLogging.WriteLine(this, endMessage);
+            }
+            else
+            {
+                XYVRLogging.ErrorWriteLine(this, $"Gave up waiting after {timeout.TotalSeconds} seconds: {startMessage}");
+            }
+        }
+        catch (Exception exception)
+        {
+            // One failed step must not prevent the next ones from saving.
+            var cause = exception.GetBaseException();
+            XYVRLogging.ErrorWriteLine(this, $"WhenApplicationCloses raised an error: {cause.Message}");
+            XYVRLogging.ErrorWriteLine(this, cause);
+        }
     }
 
     public void Dispatch(Action action)
