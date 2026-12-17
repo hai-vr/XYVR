@@ -1,4 +1,4 @@
-﻿import {useState} from 'react';
+﻿import {useEffect, useState} from 'react';
 import Account from './Account.tsx';
 import './Connector.css';
 import '../InputFields.css';
@@ -48,8 +48,31 @@ const Connector = ({ connector, onDeleteClick, deleteState, onConnectorUpdated, 
         || NamedApp.NotNamed;
 
     const isServerViewer = connector.type === ConnectorType.GenericServerViewer;
+    const isServerFile = isServerViewer && connector.serverFile != null;
     const [newServer, setNewServer] = useState('');
     const [serverError, setServerError] = useState(false);
+
+    const [serverFile, setServerFile] = useState(connector.serverFile ?? '');
+    const [serverFileError, setServerFileError] = useState(false);
+    const [acceptAnyThumbnail, setAcceptAnyThumbnail] = useState(!connector.thumbnailHosts);
+    const [thumbnailHosts, setThumbnailHosts] = useState((connector.thumbnailHosts ?? []).join(' '));
+
+    // The backend stores the full path, which may differ from what was typed.
+    useEffect(() => setServerFile(connector.serverFile ?? ''), [connector.serverFile]);
+
+    const saveServerFile = async (path: string) => {
+        const error = await dotNetApi.dataCollectionApiSetServerFile(connector.guid, path);
+        setServerFileError(!!error);
+        if (!error) {
+            onConnectorUpdated();
+        }
+    };
+
+    const saveThumbnailHosts = async (acceptAny: boolean, hosts: string) => {
+        setAcceptAnyThumbnail(acceptAny);
+        await dotNetApi.dataCollectionApiSetThumbnailHosts(connector.guid, acceptAny, hosts);
+        onConnectorUpdated();
+    };
 
     const addServer = async () => {
         if (!newServer.trim()) return;
@@ -67,7 +90,8 @@ const Connector = ({ connector, onDeleteClick, deleteState, onConnectorUpdated, 
     };
 
     const tempAccount: FrontConnectorAccount = {
-        inAppDisplayName: isServerViewer ? t('connectors.serverViewer.name') : `Adding a new ${virtualApp == NamedApp.NotNamed && 'Offline' || virtualApp} connection...`,
+        inAppDisplayName: isServerFile ? (connector.serverFileApps?.join(', ') || t('connectors.serverFile.title'))
+            : isServerViewer ? t('connectors.serverViewer.name') : `Adding a new ${virtualApp == NamedApp.NotNamed && 'Offline' || virtualApp} connection...`,
         qualifiedAppName: 'internal.imposter',
         inAppIdentifier: '???',
         namedApp: virtualApp,
@@ -134,7 +158,7 @@ const Connector = ({ connector, onDeleteClick, deleteState, onConnectorUpdated, 
                 <Account account={tempAccount as FrontAccount} debugMode={DISABLED_DEBUG_FLAGS} imposter={true} showAlias={false} showNotes={false} isSessionView={false} />
             )}
 
-            {isServerViewer && (
+            {isServerViewer && !isServerFile && (
                 <div className="input-fields">
                     <h3 className="input-title">{t('connectors.servers.title')}</h3>
                     {(connector.servers ?? []).map(address => (
@@ -155,6 +179,37 @@ const Connector = ({ connector, onDeleteClick, deleteState, onConnectorUpdated, 
                     {serverError && <p className="warning-message">{t('connectors.servers.invalid')}</p>}
                     <button onClick={() => addServer()} disabled={!newServer.trim()}>{t('connectors.servers.add')}</button>
                     <p className="info-message">{t('connectors.servers.description')}</p>
+                </div>
+            )}
+
+            {isServerFile && (
+                <div className="input-fields">
+                    <h3 className="input-title">{t('connectors.serverFile.title')}</h3>
+                    <input
+                        type={debugMode.demoMode !== DemonstrationMode.Disabled ? 'password' : 'text'}
+                        placeholder={t('connectors.serverFile.placeholder')}
+                        value={serverFile}
+                        onChange={(e) => { setServerFile(e.target.value); setServerFileError(false); }}
+                        onKeyDown={(e) => e.key === 'Enter' && saveServerFile(serverFile)}
+                        className="login-input"
+                    />
+                    {serverFileError && <p className="warning-message">{t('connectors.serverFile.invalid')}</p>}
+                    {connector.serverFileProblem && <p className="warning-message">{t('connectors.serverFile.problem')} {debugMode.demoMode === DemonstrationMode.Disabled && connector.serverFileProblem}</p>}
+                    <button onClick={() => saveServerFile(serverFile)} disabled={!serverFile.trim() || serverFile === (connector.serverFile ?? '')}>{t('connectors.serverFile.save')}</button>
+                    <label className="checkbox-container">
+                        <input type="checkbox" checked={acceptAnyThumbnail} onChange={(e) => saveThumbnailHosts(e.target.checked, thumbnailHosts)}/>
+                        {t('connectors.serverFile.acceptAnyThumbnail')}
+                    </label>
+                    {!acceptAnyThumbnail && <input
+                        type="text"
+                        placeholder={t('connectors.serverFile.hosts')}
+                        value={thumbnailHosts}
+                        onChange={(e) => setThumbnailHosts(e.target.value)}
+                        onBlur={() => saveThumbnailHosts(false, thumbnailHosts)}
+                        onKeyDown={(e) => e.key === 'Enter' && saveThumbnailHosts(false, thumbnailHosts)}
+                        className="login-input"
+                    />}
+                    <p className="info-message">{t('connectors.serverFile.description')}</p>
                 </div>
             )}
 

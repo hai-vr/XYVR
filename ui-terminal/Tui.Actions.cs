@@ -26,7 +26,7 @@ internal sealed partial class Tui
         var links = new List<(string label, string url)>();
         if (SelectedSession() is { } session)
         {
-            if (Apps.SessionLink(session) is { } link) links.Add(($"{session.namedApp} session page", link));
+            if (Apps.SessionLink(session) is { } link) links.Add((session.customApp is { } app ? $"{Text.Clean(app.name)} web page" : $"{session.namedApp} session page", link));
         }
         else if (SelectedIndividual() is { } individual)
         {
@@ -70,7 +70,7 @@ internal sealed partial class Tui
 
     private List<Session> JoinableSessions()
     {
-        if (SelectedSession() is { } session) return session.IsServer ? [] : [session]; // Servers can't be joined from here
+        if (SelectedSession() is { } session) return session.IsServer && !session.canJoin ? [] : [session]; // Most servers can't be joined from here
 
         return SelectedIndividual()?.accounts
             .Where(a => a.InKnownSession)
@@ -79,8 +79,15 @@ internal sealed partial class Tui
             .ToList() ?? [];
     }
 
-    private MenuItem JoinItem(Session session) => new($"{Apps.JoinVerb(session.namedApp)}: {WorldName(session)}", async () =>
+    private MenuItem JoinItem(Session session) => new($"{(session.IsServer ? "Join" : Apps.JoinVerb(session.namedApp))}: {WorldName(session)}", async () =>
     {
+        if (session.IsServer)
+        {
+            await Task.Run(() => _app.LiveBff.JoinServer(session.guid));
+            Notify("Opening the join link.");
+            return;
+        }
+
         Notify("Sending the request…");
         await Task.Run(() => _app.LiveBff.MakeGameClientJoinOrSelfInvite(session.namedApp, session.callerInAppIdentifier, session.inAppSessionIdentifier));
         Notify(session.namedApp == "VRChat" ? "Invite requested." : "Join request sent to the game.");
@@ -184,7 +191,9 @@ internal sealed partial class Tui
 
     // --- Connections
 
-    private static string ConnectionApp(string type) => type == "GenericServerViewer" ? "Server viewer" : type.Replace("API", "");
+    private static string ConnectionApp(Connection connection) => connection.IsServerFile ? "Server file"
+        : connection.IsServerViewer ? "Basis servers"
+        : connection.type.Replace("API", "");
 
     private void OpenConnectionActions()
     {
@@ -193,9 +202,14 @@ internal sealed partial class Tui
         else if (key == "+refresh") Refresh();
         else if (_connections.FirstOrDefault(c => c.guid == key) is { } connection)
         {
-            var app = ConnectionApp(connection.type);
+            var app = ConnectionApp(connection);
             var items = new List<MenuItem>();
-            if (connection.IsServerViewer)
+            if (connection.IsServerFile)
+            {
+                items.Add(new MenuItem(connection.serverFile == "" ? "Choose the file…" : "Change the file…", () => SetServerFile(connection)));
+                items.Add(new MenuItem("Allowed thumbnails…", () => SetThumbnailHosts(connection)));
+            }
+            else if (connection.IsServerViewer)
             {
                 items.Add(new MenuItem("Add a server…", () => AddServer(connection)));
                 items.AddRange(connection.servers.Select(address => new MenuItem($"Stop watching {World(address)}", async () =>
@@ -227,14 +241,24 @@ internal sealed partial class Tui
         {
             await LogIn(await CreateConnection(app + "API"));
         }))
-        .Append(new MenuItem("Server viewer (Basis servers)", async () =>
+        .Append(new MenuItem("Basis servers", async () =>
         {
             await AddServer(await CreateConnection("GenericServerViewer"));
+        }))
+        .Append(new MenuItem("Server file (other platforms)", async () =>
+        {
+            await Task.Run(() => _app.DataCollectionBff.CreateServerFileConnector());
+            await SetServerFile(await SelectNewConnection());
         })));
 
     private async Task<Connection> CreateConnection(string type)
     {
         await Task.Run(() => _app.DataCollectionBff.CreateConnector(type));
+        return await SelectNewConnection();
+    }
+
+    private async Task<Connection> SelectNewConnection()
+    {
         await ReloadConnections();
         var created = _connections[^1];
         _selected[View.Connections] = created.guid;
@@ -251,10 +275,42 @@ internal sealed partial class Tui
         Notify(error == "" ? "Watching it." : error, 10);
     }
 
+    private async Task SetServerFile(Connection connection)
+    {
+        var path = await Ask("Path of the server file", hint: "A JSON file which another program writes.");
+        if (string.IsNullOrWhiteSpace(path)) return;
+
+        var error = await Task.Run(() => _app.DataCollectionBff.SetServerFile(connection.guid, path));
+        await ReloadConnections();
+        Notify(error == "" ? "Watching the file." : error, 10);
+    }
+
+    private Task SetThumbnailHosts(Connection connection)
+    {
+        Choose("Which thumbnails may the file show?",
+        [
+            new MenuItem("From any address", async () =>
+            {
+                await Task.Run(() => _app.DataCollectionBff.SetThumbnailHosts(connection.guid, true, ""));
+                await ReloadConnections();
+                Notify("Any thumbnail is accepted.");
+            }),
+            new MenuItem("Only from these hosts…", async () =>
+            {
+                var hosts = await Ask("Host names, separated by spaces", hint: "Exact names. Leave empty to show no thumbnails.");
+                if (hosts == null) return;
+                await Task.Run(() => _app.DataCollectionBff.SetThumbnailHosts(connection.guid, false, hosts));
+                await ReloadConnections();
+                Notify("Saved.");
+            })
+        ]);
+        return Task.CompletedTask;
+    }
+
     // Passwords and codes are handed to the backend, and are neither kept nor logged here.
     private async Task LogIn(Connection connection)
     {
-        var app = ConnectionApp(connection.type);
+        var app = ConnectionApp(connection);
         var login = "";
         if (app != "Cluster")
         {

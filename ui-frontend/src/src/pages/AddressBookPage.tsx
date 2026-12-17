@@ -475,7 +475,7 @@ function AddressBookPage({ isDark,
     const serverSessions = useMemo(() => {
         const words = debouncedSearchField.toLowerCase().split(/\s+/).filter(word => word);
         const matches = (session: FrontLiveSession) => {
-            const text = `${session.inAppVirtualSpaceName ?? ''} ${session.inAppSessionName ?? ''}`.toLowerCase();
+            const text = `${session.inAppVirtualSpaceName ?? ''} ${session.inAppSessionName ?? ''} ${session.customApp?.name ?? ''} ${session.displayAddress ?? ''}`.toLowerCase();
             return words.every(word => text.includes(word));
         };
         return liveSessionArray

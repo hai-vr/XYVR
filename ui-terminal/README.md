@@ -51,7 +51,7 @@ for fewer), green where they include people you know.
 
 ### Watching Basis servers
 
-In Connections, add a "Server viewer", then give it server addresses (`host` or `host:port`). Their actions add or
+In Connections, add "Basis servers", then give it server addresses (`host` or `host:port`). Their actions add or
 remove servers. Servers are asked for their player count once a minute. While at least one player is on a server, it
 is listed under Live in a group above the live sessions, the one with the most players first.
 
@@ -63,6 +63,9 @@ its actions, and use the wheel to scroll. While the mouse is on, most terminals 
 
 `/copy` relies on the terminal supporting the OSC 52 clipboard sequence, which some do not.
 Set `NO_COLOR` to turn colors off. The log is in `build-cli/Latest.log`, and the one of the run before in `build-cli/Previous.log`.
+
+For servers of other platforms, add a "Server file" connection instead: it reads a
+server file which another program writes.
 
 ## Showing your screen
 

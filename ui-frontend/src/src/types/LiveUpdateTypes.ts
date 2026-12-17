@@ -81,6 +81,13 @@ export interface FrontLiveSession {
     currentAttendance?: number;
     thumbnailUrl?: string;
     thumbnailHash?: string;
+    /** The address of a server as it may be shown, without any password. */
+    displayAddress?: string;
+    /** Servers from a server file only. */
+    canJoin?: boolean;
+    webUrl?: string;
+    /** Servers from a server file, which names its own app. */
+    customApp?: { name: string; trigram: string; color?: string; icon?: string };
     isVirtualSpacePrivate?: boolean;
     ageGated?: boolean;
     markers: LiveSessionMarkerType[];

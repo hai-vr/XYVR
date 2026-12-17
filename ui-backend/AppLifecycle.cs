@@ -20,6 +20,7 @@ public class AppLifecycle
     public LiveMonitoringAgent LiveMonitoringAgent { get; private set; } = null!;
     
     public BasisServerMonitoring BasisServerMonitoring { get; private set; } = null!;
+    public ServerFileMonitoring ServerFileMonitoring { get; private set; } = null!;
     
     public ProfileIllustrationRepository ProfileIllustrationRepository { get; private set; } = null!;
 
@@ -84,7 +85,8 @@ public class AppLifecycle
         CredentialsMgt = new CredentialsManagement(await Scaffolding.OpenCredentials(), _authorities);
         LiveStatusMonitoring = new LiveStatusMonitoring();
         BasisServerMonitoring = new BasisServerMonitoring(LiveStatusMonitoring, ConnectorsMgt.WatchedServers);
-        LiveMonitoringAgent = new LiveMonitoringAgent(ConnectorsMgt, CredentialsMgt, LiveStatusMonitoring, CancellationTokenSource, BasisServerMonitoring);
+        ServerFileMonitoring = new ServerFileMonitoring(LiveStatusMonitoring, ConnectorsMgt.WatchedServerFiles);
+        LiveMonitoringAgent = new LiveMonitoringAgent(ConnectorsMgt, CredentialsMgt, LiveStatusMonitoring, CancellationTokenSource, BasisServerMonitoring, ServerFileMonitoring);
         
         ProfileIllustrationRepository = new ProfileIllustrationRepository(await Scaffolding.OpenProfileIllustrationStorage());
 

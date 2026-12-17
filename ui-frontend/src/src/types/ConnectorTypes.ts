@@ -41,6 +41,12 @@ export interface FrontConnector {
     isLoggedIn?: boolean;
     /** Server viewer connections only. */
     servers?: string[];
+    /** Not null for a server file connection. Empty while no path is set. */
+    serverFile?: string;
+    serverFileApps?: string[];
+    serverFileProblem?: string;
+    /** Null or absent accepts thumbnails from any host. */
+    thumbnailHosts?: string[];
 }
 
 export interface FrontConnectorAccount {

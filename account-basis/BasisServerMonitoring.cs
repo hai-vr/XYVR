@@ -144,6 +144,7 @@ public class BasisServerMonitoring : ILiveMonitoring
             inAppSessionIdentifier = address.ToString(),
             inAppSessionName = address.ToString(),
             inAppVirtualSpaceName = name,
+            displayAddress = address.ToString(),
             currentAttendance = online,
             sessionCapacity = max > 0 ? max : null,
             callerInAppIdentifier = ""

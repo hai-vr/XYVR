@@ -139,13 +139,23 @@ export default {
     "ui.includeNonContactsWithNotes.label": "包含有备注的非联系人", // Generated
     "ui.showBios.label": "显示个人简介", // Generated
     "addressBook.search.name.example": "用于搜索用户的当前名称。", // Generated
-    "connectors.addServerViewer.title": "创建用于监视服务器的连接", // Generated
-    "connectors.addServerViewer.label": "添加服务器查看器", // Generated
-    "connectors.serverViewer.name": "服务器查看器", // Generated
+    "connectors.addServerViewer.title": "创建用于监视 Basis 服务器的连接", // Generated
+    "connectors.addServerViewer.label": "添加 Basis 服务器", // Generated
+    "connectors.serverViewer.name": "Basis 服务器", // Generated
     "connectors.servers.title": "要监视的 Basis 服务器", // Generated
     "connectors.servers.description": "当服务器上至少有一名玩家时，它会显示在通讯录中。服务器每分钟检查一次。", // Generated
     "connectors.servers.placeholder": "主机 或 主机:端口", // Generated
     "connectors.servers.add": "添加服务器", // Generated
     "connectors.servers.remove": "停止监视 {{address}}", // Generated
     "connectors.servers.invalid": "不是有效的服务器地址。请使用“主机”或“主机:端口”格式。", // Generated
+    "connectors.serverFile.title": "服务器文件", // Generated
+    "connectors.serverFile.placeholder": "JSON 文件的完整路径", // Generated
+    "connectors.serverFile.invalid": "不是文件的完整路径。", // Generated
+    "connectors.serverFile.save": "使用此文件", // Generated
+    "connectors.serverFile.acceptAnyThumbnail": "接受任何缩略图网址", // Generated
+    "connectors.serverFile.hosts": "允许的主机名，用空格分隔（留空则不显示缩略图）", // Generated
+    "connectors.serverFile.description": "其他程序可以将服务器写入此文件。文件每次更改后都会重新读取。", // Generated
+    "connectors.serverFile.problem": "文件有问题：", // Generated
+    "connectors.addServerFile.label": "添加服务器文件", // Generated
+    "connectors.addServerFile.title": "创建连接，从文件读取其他平台的服务器", // Generated
 }

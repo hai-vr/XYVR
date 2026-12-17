@@ -7,6 +7,7 @@ public class ConnectorManagement
     public ConnectorManagement(Connector[] connectors)
     {
         Connectors = connectors.ToList();
+        SeparateServerFiles();
     }
     
     public Connector CreateNewConnector(ConnectorType connectorType)
@@ -26,6 +27,31 @@ public class ConnectorManagement
         return connector;
     }
 
+    public Connector CreateServerFileConnector()
+    {
+        var connector = CreateNewConnector(ConnectorType.GenericServerViewer);
+        connector.serverFile = "";
+        return connector;
+    }
+
+    // An earlier build let one connection have both addresses and a file.
+    private void SeparateServerFiles()
+    {
+        foreach (var connector in Connectors.Where(connector => connector.serverFile != null && connector.servers is { Length: > 0 }).ToList())
+        {
+            if (connector.serverFile != "")
+            {
+                var file = CreateServerFileConnector();
+                file.liveMode = connector.liveMode;
+                file.serverFile = connector.serverFile;
+                file.thumbnailHosts = connector.thumbnailHosts;
+            }
+
+            connector.serverFile = null;
+            connector.thumbnailHosts = null;
+        }
+    }
+
     public void UpdateConnector(Connector connector)
     {
         var existingConnector = Connectors.First(conn => conn.guid == connector.guid);
@@ -34,13 +60,15 @@ public class ConnectorManagement
         existingConnector.liveMode = connector.liveMode;
         existingConnector.account = connector.account;
         existingConnector.servers = connector.servers;
+        existingConnector.serverFile = connector.serverFile;
+        existingConnector.thumbnailHosts = connector.thumbnailHosts;
     }
 
     /// Returns false if that is not a valid server address, or not a server viewer connection.
     public bool AddServer(string guid, string address)
     {
         var connector = GetConnector(guid);
-        if (connector.type != ConnectorType.GenericServerViewer || ServerAddress.ParseOrNull(address) is not { } server) return false;
+        if (connector.type != ConnectorType.GenericServerViewer || connector.serverFile != null || ServerAddress.ParseOrNull(address) is not { } server) return false;
 
         var servers = connector.servers ?? [];
         if (!servers.Contains(server.ToString())) connector.servers = [..servers, server.ToString()];
@@ -61,6 +89,28 @@ public class ConnectorManagement
         .Select(ServerAddress.ParseOrNull)
         .OfType<ServerAddress>()
         .Distinct()
+        .ToList();
+
+    /// Returns false if that is not a full path, or not a server file connection.
+    public bool SetServerFile(string guid, string path)
+    {
+        var connector = GetConnector(guid);
+        if (connector.serverFile == null || ServerFile.PathOrNull(path) is not { } fullPath) return false;
+
+        connector.serverFile = fullPath;
+        return true;
+    }
+
+    public void SetThumbnailHosts(string guid, bool acceptAny, string hosts)
+    {
+        var connector = GetConnector(guid);
+        connector.thumbnailHosts = acceptAny ? null : ServerFile.ParseHosts(hosts);
+    }
+
+    /// The files of all server viewer connections that are monitored.
+    public IReadOnlyList<ServerFileSource> WatchedServerFiles() => Connectors.ToArray()
+        .Where(connector => connector.type == ConnectorType.GenericServerViewer && connector.liveMode != LiveMode.NoLiveFunction && !string.IsNullOrEmpty(connector.serverFile))
+        .Select(connector => new ServerFileSource(connector.serverFile!, connector.thumbnailHosts))
         .ToList();
 
     public void DeleteConnector(string guid)

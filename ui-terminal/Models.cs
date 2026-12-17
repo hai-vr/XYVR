@@ -74,6 +74,18 @@ internal sealed record Session
     public int Attendance => Math.Max(currentAttendance ?? 0, participants.Count);
     /// A watched server: only the number of players on it is known.
     public bool IsServer => namedApp == "GenericServerViewer";
+    /// Set for servers from a server file, which names its own app.
+    public CustomApp? customApp { get; init; }
+    public string? displayAddress { get; init; }
+    public bool canJoin { get; init; }
+    public string? webUrl { get; init; }
+}
+
+internal sealed record CustomApp
+{
+    public string name { get; init; } = "";
+    public string trigram { get; init; } = "";
+    public string? color { get; init; }
 }
 
 internal sealed record Participant
@@ -106,7 +118,12 @@ internal sealed record Connection
     public string type { get; init; } = "";
     public ConnectionAccount? account { get; init; }
     public List<string> servers { get; init; } = [];
+    public string? serverFile { get; init; }
+    public List<string> serverFileApps { get; init; } = [];
+    public string? serverFileProblem { get; init; }
+    public List<string>? thumbnailHosts { get; init; }
     public bool IsServerViewer => type == "GenericServerViewer";
+    public bool IsServerFile => IsServerViewer && serverFile != null;
     public bool isLoggedIn { get; init; }
 }
 

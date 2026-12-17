@@ -15,6 +15,9 @@ public interface IDataCollectionBFF
     Task DeleteConnector(string guid);
     Task<string> AddServer(string guid, string address);
     Task RemoveServer(string guid, string address);
+    Task<string> CreateServerFileConnector();
+    Task<string> SetServerFile(string guid, string path);
+    Task SetThumbnailHosts(string guid, bool acceptAny, string hosts);
     Task<string> TryLogin(string guid, string login__sensitive, string password__sensitive, string? twoFactorCode__sensitive, bool stayLoggedIn);
     Task<string> TryTwoFactor(string guid, bool isTwoFactorEmail, string twoFactorCode__sensitive, bool stayLoggedIn);
     Task<string> TryLogout(string guid);
@@ -112,11 +115,20 @@ public class DataCollectionBFF : IDataCollectionBFF
         return ToJSON(newConnector);
     });
 
+    public async Task<string> CreateServerFileConnector() => await BFFUtils.LogErrors(this, async () =>
+    {
+        var newConnector = _appLifecycle.ConnectorsMgt.CreateServerFileConnector();
+        await Scaffolding.SaveConnectors(_appLifecycle.ConnectorsMgt);
+
+        return ToJSON(newConnector);
+    });
+
     public async Task DeleteConnector(string guid) => await BFFUtils.LogErrors(this, async () =>
     {
         _appLifecycle.ConnectorsMgt.DeleteConnector(guid);
         await Scaffolding.SaveConnectors(_appLifecycle.ConnectorsMgt);
         _appLifecycle.BasisServerMonitoring.Refresh();
+        _appLifecycle.ServerFileMonitoring.Refresh();
     });
 
     /// Returns an empty string, or why the server could not be added.
@@ -134,6 +146,23 @@ public class DataCollectionBFF : IDataCollectionBFF
         _appLifecycle.ConnectorsMgt.RemoveServer(guid, address);
         await Scaffolding.SaveConnectors(_appLifecycle.ConnectorsMgt);
         _appLifecycle.BasisServerMonitoring.Refresh();
+    });
+
+    /// Returns an empty string, or why the file could not be set.
+    public async Task<string> SetServerFile(string guid, string path) => await BFFUtils.LogErrors(this, async () =>
+    {
+        if (!_appLifecycle.ConnectorsMgt.SetServerFile(guid, path)) return "Not a full path to a file.";
+
+        await Scaffolding.SaveConnectors(_appLifecycle.ConnectorsMgt);
+        _appLifecycle.ServerFileMonitoring.Refresh();
+        return "";
+    });
+
+    public async Task SetThumbnailHosts(string guid, bool acceptAny, string hosts) => await BFFUtils.LogErrors(this, async () =>
+    {
+        _appLifecycle.ConnectorsMgt.SetThumbnailHosts(guid, acceptAny, hosts);
+        await Scaffolding.SaveConnectors(_appLifecycle.ConnectorsMgt);
+        _appLifecycle.ServerFileMonitoring.Refresh();
     });
 
     public async Task<string> TryLogin(string guid, string login__sensitive, string password__sensitive, string? twoFactorCode__sensitive, bool stayLoggedIn) => await BFFUtils.LogErrors(this, async () =>

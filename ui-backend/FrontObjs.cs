@@ -137,11 +137,16 @@ internal record FrontConnector
     public LiveMode liveMode { get; init; }
     public FrontConnectorAccount? account { get; init; }
     public string[] servers { get; init; } = [];
+    public string? serverFile { get; init; }
+    public string[] serverFileApps { get; init; } = [];
+    public string? serverFileProblem { get; init; }
+    public string[]? thumbnailHosts { get; init; }
 
     public bool isLoggedIn { get; init; }
 
     public static FrontConnector FromCore(Connector connector, bool isLoggedIn)
     {
+        var file = string.IsNullOrEmpty(connector.serverFile) ? (appNames: [], problem: null) : ServerFile.Describe(connector.serverFile);
         return new FrontConnector
         {
             guid = connector.guid,
@@ -151,6 +156,10 @@ internal record FrontConnector
             liveMode = connector.liveMode,
             account = connector.account != null ? FrontConnectorAccount.FromCore(connector.account) : null,
             servers = connector.servers ?? [],
+            serverFile = connector.serverFile,
+            serverFileApps = file.appNames,
+            serverFileProblem = file.problem,
+            thumbnailHosts = connector.thumbnailHosts,
 
             isLoggedIn = isLoggedIn,
         };
@@ -257,6 +266,10 @@ internal record FrontLiveSession
     public int? currentAttendance { get; init; }
     public string? thumbnailUrl { get; init; }
     public string? thumbnailHash { get; init; }
+    public ImmutableCustomApp? customApp { get; init; }
+    public string? displayAddress { get; init; }
+    public bool canJoin { get; init; }
+    public string? webUrl { get; init; }
     public bool? isVirtualSpacePrivate { get; init; }
     public bool? ageGated { get; init; }
     public ImmutableArray<LiveSessionMarker> markers { get; init; } = ImmutableArray<LiveSessionMarker>.Empty;
@@ -285,6 +298,10 @@ internal record FrontLiveSession
             sessionCapacity = liveSession.sessionCapacity,
             currentAttendance = liveSession.currentAttendance,
             thumbnailUrl = isVrc ? null : liveSession.thumbnailUrl,
+            customApp = liveSession.customApp,
+            displayAddress = liveSession.displayAddress,
+            canJoin = liveSession.joinUrl != null,
+            webUrl = liveSession.webUrl,
             thumbnailHash = liveSession.thumbnailUrl != null && isVrc ? VRChatThumbnailCache.Sha(liveSession.thumbnailUrl) : null,
             isVirtualSpacePrivate = liveSession.isVirtualSpacePrivate,
             ageGated = liveSession.ageGated,

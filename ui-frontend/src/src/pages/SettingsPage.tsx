@@ -77,6 +77,11 @@ function SettingsPage({
         setConnectors(arr);
     }
 
+    const createServerFileConnector = async () => {
+        await dotNetApi.dataCollectionApiCreateServerFileConnector();
+        await refreshConnectors();
+    }
+
     const handleDeleteClick = (guid: string) => {
         const currentTime = Date.now();
         const deleteState = deleteStates[guid];
@@ -212,6 +217,12 @@ function SettingsPage({
                                         title={t('connectors.addServerViewer.title')}
                                     >
                                         + {t('connectors.addServerViewer.label')}
+                                    </button>
+                                    <button
+                                        onClick={() => createServerFileConnector()}
+                                        title={t('connectors.addServerFile.title')}
+                                    >
+                                        + {t('connectors.addServerFile.label')}
                                     </button>
                                 </div>
                             </div>

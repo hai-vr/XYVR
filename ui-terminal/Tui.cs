@@ -272,6 +272,8 @@ internal sealed partial class Tui
 
     private void SwitchTo(View view)
     {
+        // The state of server files is only looked at when the connections are asked for.
+        if (view == View.Connections) _ = ReloadConnections();
         _view = view;
         _detail = null;
         _scroll = 0;

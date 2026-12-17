@@ -19,9 +19,25 @@ internal static class Apps
         "VRChat" => Color.Cyan,
         "ChilloutVR" => Color.ChilloutVR,
         "Cluster" => Color.Green,
-        "GenericServerViewer" or "Server viewer" => Color.Red,
+        "GenericServerViewer" or "Basis servers" => Color.Red,
         _ => Color.Gray
     };
+
+    public static string Short(Session session) => session.customApp is { } app
+        ? app.trigram
+        : Short(session.namedApp);
+
+    public static Color ColorOf(Session session) => session.customApp is { } app
+        ? Hex(app.color) ?? Color.Gray
+        : ColorOf(session.namedApp);
+
+    // "#RGB" or "#RRGGBB"
+    private static Color? Hex(string? color)
+    {
+        if (color is not { Length: 4 or 7 }) return null;
+        var digits = color.Length == 4 ? string.Concat(color[1..].Select(c => $"{c}{c}")) : color[1..];
+        return int.TryParse(digits, System.Globalization.NumberStyles.HexNumber, null, out var value) ? (Color)(Palette.Rgb | value) : null;
+    }
 
     public static string? SessionLink(Session session)
     {
@@ -38,7 +54,7 @@ internal static class Apps
             case "Cluster":
                 return $"https://cluster.mu/w/s/{session.supplementalIdentifier}/entry";
             default:
-                return null;
+                return session.webUrl;
         }
     }
 

@@ -109,6 +109,12 @@ public record ImmutableLiveSession
     public int? currentAttendance { get; init; }
     
     public string? thumbnailUrl { get; init; }
+    public ImmutableCustomApp? customApp { get; init; }
+    /// The address of a server as it may be shown, without any password.
+    public string? displayAddress { get; init; }
+    /// Servers from a server file only. The first may hold a password: it is not shown, logged, or given to the interfaces.
+    public string? joinUrl { get; init; }
+    public string? webUrl { get; init; }
     public bool? isVirtualSpacePrivate { get; init; }
     
     public bool? ageGated { get; init; }
@@ -137,6 +143,11 @@ public record ImmutableLiveSession
                virtualSpaceDefaultCapacity == other.virtualSpaceDefaultCapacity &&
                sessionCapacity == other.sessionCapacity &&
                currentAttendance == other.currentAttendance &&
+               thumbnailUrl == other.thumbnailUrl &&
+               Equals(customApp, other.customApp) &&
+               displayAddress == other.displayAddress &&
+               joinUrl == other.joinUrl &&
+               webUrl == other.webUrl &&
                isVirtualSpacePrivate == other.isVirtualSpacePrivate &&
                ageGated == other.ageGated &&
                markers.SequenceEqual(other.markers) &&
@@ -162,6 +173,11 @@ public record ImmutableLiveSession
             hashCode = (hashCode * 397) ^ virtualSpaceDefaultCapacity.GetHashCode();
             hashCode = (hashCode * 397) ^ sessionCapacity.GetHashCode();
             hashCode = (hashCode * 397) ^ currentAttendance.GetHashCode();
+            hashCode = (hashCode * 397) ^ (thumbnailUrl != null ? thumbnailUrl.GetHashCode() : 0);
+            hashCode = (hashCode * 397) ^ (customApp != null ? customApp.GetHashCode() : 0);
+            hashCode = (hashCode * 397) ^ (displayAddress != null ? displayAddress.GetHashCode() : 0);
+            hashCode = (hashCode * 397) ^ (joinUrl != null ? joinUrl.GetHashCode() : 0);
+            hashCode = (hashCode * 397) ^ (webUrl != null ? webUrl.GetHashCode() : 0);
             hashCode = (hashCode * 397) ^ (isVirtualSpacePrivate != null ? isVirtualSpacePrivate.GetHashCode() : 0);
             hashCode = (hashCode * 397) ^ ageGated.GetHashCode();
             hashCode = (hashCode * 397) ^ XYVRSequenceHash.HashCodeOf(markers);
@@ -223,6 +239,16 @@ public record ImmutableNonIndexedLiveSession
     public string? organizerId { get; init; }
     public string? organizerName { get; init; }
 
+    public string? displayAddress { get; init; }
+    public string? joinUrl { get; init; }
+    public string? webUrl { get; init; }
+
+    /// The app of a server from a server file, which names its own app.
+    public ImmutableCustomApp? customApp { get; init; }
+
+    /// Set when this says everything there is to say: a value which is absent is removed, instead of being left as it was.
+    public bool isComplete { get; init; }
+
     public static ImmutableLiveSession MakeIndexed(ImmutableNonIndexedLiveSession inputSession)
     {
         return new ImmutableLiveSession
@@ -239,6 +265,10 @@ public record ImmutableNonIndexedLiveSession
             sessionCapacity = inputSession.sessionCapacity,
             currentAttendance = inputSession.currentAttendance,
             thumbnailUrl = inputSession.thumbnailUrl,
+            customApp = inputSession.customApp,
+            displayAddress = inputSession.displayAddress,
+            joinUrl = inputSession.joinUrl,
+            webUrl = inputSession.webUrl,
             isVirtualSpacePrivate = inputSession.isVirtualSpacePrivate,
             ageGated = inputSession.ageGated,
             allParticipants = inputSession.allParticipants ?? ImmutableArray<ImmutableParticipant>.Empty,
@@ -250,6 +280,8 @@ public record ImmutableNonIndexedLiveSession
         };
     }
 }
+
+public record ImmutableCustomApp(string name, string trigram, string? color, string? icon = null);
 
 public record ImmutableParticipant
 {

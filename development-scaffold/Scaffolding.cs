@@ -266,6 +266,22 @@ public static class Scaffolding
         }
     }
 
+    /// For the Join button of a server from a server file, where the user's own file names the protocol.
+    public static void DANGER_OpenJoinUrl(string url)
+    {
+        if (ServerFile.JoinUrlOrNull(url) == null) throw new Exception("Not a join URL. This must be caught by the caller, not here!");
+
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+        {
+            Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true });
+        }
+        else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+        {
+            // SECURITY: URL is an argument to xdg-open. Do not modify the code to pass it to a shell.
+            Process.Start("xdg-open", [url]);
+        }
+    }
+
     public static void DANGER_OpenUrl(string url)
     {
         var isHttp = url.ToLowerInvariant().StartsWith("https://") || url.ToLowerInvariant().StartsWith("http://");

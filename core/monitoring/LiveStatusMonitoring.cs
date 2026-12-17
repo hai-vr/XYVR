@@ -250,6 +250,14 @@ public class LiveStatusMonitoring : IDisposable
         if (_namedAppToInAppIdToSession[inputSession.namedApp].TryGetValue(inputSession.inAppSessionIdentifier, out var existingSession))
         {
             var modifiedSession = existingSession.value;
+            if (inputSession.isComplete)
+            {
+                modifiedSession = ImmutableNonIndexedLiveSession.MakeIndexed(inputSession) with
+                {
+                    guid = modifiedSession.guid,
+                    participants = modifiedSession.participants
+                };
+            }
             
             if (inputSession.inAppSessionName != null) modifiedSession = modifiedSession with { inAppSessionName = inputSession.inAppSessionName };
             if (inputSession.inAppVirtualSpaceName != null) modifiedSession = modifiedSession with { inAppVirtualSpaceName = inputSession.inAppVirtualSpaceName };
@@ -257,6 +265,7 @@ public class LiveStatusMonitoring : IDisposable
             if (inputSession.sessionCapacity != null) modifiedSession = modifiedSession with { sessionCapacity = inputSession.sessionCapacity };
             if (inputSession.currentAttendance != null) modifiedSession = modifiedSession with { currentAttendance = inputSession.currentAttendance };
             if (inputSession.thumbnailUrl != null) modifiedSession = modifiedSession with { thumbnailUrl = inputSession.thumbnailUrl };
+            if (inputSession.displayAddress != null) modifiedSession = modifiedSession with { displayAddress = inputSession.displayAddress };
             if (inputSession.isVirtualSpacePrivate != null) modifiedSession = modifiedSession with { isVirtualSpacePrivate = inputSession.isVirtualSpacePrivate };
             if (inputSession.ageGated != null) modifiedSession = modifiedSession with { ageGated = inputSession.ageGated };
             if (inputSession.markers != null) modifiedSession = modifiedSession with { markers = (ImmutableArray<LiveSessionMarker>)inputSession.markers };

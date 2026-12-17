@@ -139,13 +139,23 @@
     "ui.includeNonContactsWithNotes.label": "連絡先以外のメモ付きユーザーを含める", // Generated
     "ui.showBios.label": "プロフィールを表示", // Generated
     "addressBook.search.name.example": "現在のユーザー名で検索する際に使用します。", // Generated
-    "connectors.addServerViewer.title": "サーバーを監視する接続を作成", // Generated
-    "connectors.addServerViewer.label": "サーバービューアーを追加", // Generated
-    "connectors.serverViewer.name": "サーバービューアー", // Generated
+    "connectors.addServerViewer.title": "Basis サーバーを監視する接続を作成", // Generated
+    "connectors.addServerViewer.label": "Basis サーバーを追加", // Generated
+    "connectors.serverViewer.name": "Basis サーバー", // Generated
     "connectors.servers.title": "監視する Basis サーバー", // Generated
     "connectors.servers.description": "プレイヤーが 1 人以上いる間、サーバーはアドレス帳に表示されます。サーバーは 1 分ごとに確認されます。", // Generated
     "connectors.servers.placeholder": "ホスト または ホスト:ポート", // Generated
     "connectors.servers.add": "サーバーを追加", // Generated
     "connectors.servers.remove": "{{address}} の監視を停止", // Generated
     "connectors.servers.invalid": "サーバーアドレスではありません。ホスト または ホスト:ポート の形式で入力してください。", // Generated
+    "connectors.serverFile.title": "サーバーファイル", // Generated
+    "connectors.serverFile.placeholder": "JSON ファイルのフルパス", // Generated
+    "connectors.serverFile.invalid": "ファイルのフルパスではありません。", // Generated
+    "connectors.serverFile.save": "このファイルを使う", // Generated
+    "connectors.serverFile.acceptAnyThumbnail": "すべてのサムネイル URL を許可する", // Generated
+    "connectors.serverFile.hosts": "許可するホスト名（スペース区切り、空欄の場合はサムネイルを表示しません）", // Generated
+    "connectors.serverFile.description": "別のプログラムがこのファイルにサーバーを書き込めます。ファイルが変更されるたびに読み込み直します。", // Generated
+    "connectors.serverFile.problem": "ファイルに問題があります:", // Generated
+    "connectors.addServerFile.label": "サーバーファイルを追加", // Generated
+    "connectors.addServerFile.title": "他のプラットフォーム向けに、ファイルからサーバーを読み込む接続を作成", // Generated
 }

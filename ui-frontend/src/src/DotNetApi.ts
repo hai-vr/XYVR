@@ -38,6 +38,7 @@
     async appApiAssignProfileIllustration(data: string): Promise<string> { return this.dispatch('appApi', 'AssignProfileIllustration', [data]); }
 
     async liveApiGetAllExistingLiveSessionData(): Promise<string> { return this.dispatch('liveApi', 'GetAllExistingLiveSessionData'); }
+    async liveApiJoinServer(sessionGuid: string): Promise<string> { return this.dispatch('liveApi', 'JoinServer', [sessionGuid]); }
     async liveApiMakeGameClientJoinOrSelfInvite(appName: string, inAppIdentifier: string, sessionId: string): Promise<string> { return this.dispatch('liveApi', 'MakeGameClientJoinOrSelfInvite', [appName, inAppIdentifier, sessionId]); }
 
     async preferencesApiSetPreferences(str: string): Promise<string> { return this.dispatch('preferencesApi', 'SetPreferences', [str]); }
@@ -53,6 +54,9 @@
     async dataCollectionApiDeleteConnector(guid: string): Promise<string> { return this.dispatch('dataCollectionApi', 'DeleteConnector', [guid]); }
     async dataCollectionApiAddServer(guid: string, address: string): Promise<string> { return this.dispatch('dataCollectionApi', 'AddServer', [guid, address]); }
     async dataCollectionApiRemoveServer(guid: string, address: string): Promise<string> { return this.dispatch('dataCollectionApi', 'RemoveServer', [guid, address]); }
+    async dataCollectionApiCreateServerFileConnector(): Promise<string> { return this.dispatch('dataCollectionApi', 'CreateServerFileConnector'); }
+    async dataCollectionApiSetServerFile(guid: string, path: string): Promise<string> { return this.dispatch('dataCollectionApi', 'SetServerFile', [guid, path]); }
+    async dataCollectionApiSetThumbnailHosts(guid: string, acceptAny: boolean, hosts: string): Promise<string> { return this.dispatch('dataCollectionApi', 'SetThumbnailHosts', [guid, acceptAny, hosts]); }
     async dataCollectionApiStartDataCollection(): Promise<string> { return this.dispatch('dataCollectionApi', 'StartDataCollection'); }
 
     private async dispatch(endpoint: string, methodName: string, parameters: any[] = []): Promise<string> {

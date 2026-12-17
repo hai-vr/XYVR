@@ -82,6 +82,10 @@ export const LiveSession = React.memo(function LiveSession({
     const hasMore = sesscap - actualAttendance > showRemainingSlots;
 
     const makeGameClientJoinOrSelfInvite = async () => {
+        if (liveSession.canJoin) {
+            await dotNetApi.liveApiJoinServer(liveSession.guid);
+            return;
+        }
         await dotNetApi.liveApiMakeGameClientJoinOrSelfInvite(liveSession.namedApp, liveSession.callerInAppIdentifier, liveSession.inAppSessionIdentifier);
     };
 
@@ -93,12 +97,12 @@ export const LiveSession = React.memo(function LiveSession({
     const accessLevel = LocalizeAccessLevel(liveSession.markers);
 
     const copyLinkToProfileIdentifier = async () => {
-        const link = supportedApp?.getSessionLink(liveSession.inAppSessionIdentifier, liveSession.supplementalIdentifier) || '';
+        const link = liveSession.webUrl || supportedApp?.getSessionLink(liveSession.inAppSessionIdentifier, liveSession.supplementalIdentifier) || '';
         await navigator.clipboard.writeText(link);
     };
 
     const openLink = async () => {
-        const link = supportedApp?.getSessionLink(liveSession.inAppSessionIdentifier, liveSession.supplementalIdentifier) || '';
+        const link = liveSession.webUrl || supportedApp?.getSessionLink(liveSession.inAppSessionIdentifier, liveSession.supplementalIdentifier) || '';
         await dotNetApi.appApiOpenLink(link);
     };
 
@@ -184,7 +188,7 @@ export const LiveSession = React.memo(function LiveSession({
             }}>
                 <div className="live-session-header">
                     <div className="live-session-world" style={{display: 'flex', alignItems: 'center', gap: '0.5rem'}}>
-                        {!mini && <div style={{marginRight: '12px'}}><AppIcon namedApp={liveSession.namedApp}/></div>}
+                        {!mini && <div style={{marginRight: '12px'}}><AppIcon namedApp={liveSession.namedApp} color={liveSession.customApp?.color} icon={liveSession.customApp?.icon}/></div>}
                         <div style={{
                             display: 'flex',
                             flexDirection: 'column',
@@ -192,7 +196,11 @@ export const LiveSession = React.memo(function LiveSession({
                             gap: '0.25rem'
                         }}>
                             <span
-                                title={capacityStr}>{_D2(liveSession.inAppVirtualSpaceName || '', debugMode, undefined, DemonstrationMode.EverythingButSessionNames) || t('live.session.unnamed')}</span>
+                                title={liveSession.displayAddress
+                                    ? `${capacityStr}\n${_D2(liveSession.displayAddress, debugMode, undefined, DemonstrationMode.EverythingButSessionNames)}`
+                                    : capacityStr}>{_D2(liveSession.inAppVirtualSpaceName || '', debugMode, undefined, DemonstrationMode.EverythingButSessionNames) || t('live.session.unnamed')}</span>
+                            {liveSession.customApp &&
+                                <span className="live-session-name">{liveSession.customApp.name}</span>}
                             {liveSession.inAppSessionName && liveSession.namedApp !== NamedApp.GenericServerViewer &&
                                 <span className="live-session-name"
                                       title={capacityStr}>{_D2(liveSession.inAppSessionName || '', debugMode) || t('live.session.unnamed')}</span>}
@@ -253,25 +261,25 @@ export const LiveSession = React.memo(function LiveSession({
                         {isHeadless && <span title={t('live.session.markers.resoniteHeadless')}><Server size={16} style={{marginRight: '6px'}} /></span>}
                         {accessLevel}</span>
                     <div className="row-of-buttons">
-                        {supportedApp?.isSessionOpenableOnWeb && <button
+                        {(supportedApp?.isSessionOpenableOnWeb || liveSession.webUrl) && <button
                             onClick={copyLinkToProfileIdentifier}
                             className="icon-button"
-                            title={t('account.copyLinkToSession.title', {app: liveSession.namedApp})}
+                            title={t('account.copyLinkToSession.title', {app: liveSession.customApp?.name ?? liveSession.namedApp})}
                         >
                             <Clipboard size={16}/>
                         </button>}
-                        {supportedApp?.isSessionOpenableOnWeb && (
+                        {(supportedApp?.isSessionOpenableOnWeb || liveSession.webUrl) && (
                             <a
                                 onClick={openLink} onAuxClick={(e) => e.button === 1 && openLink()}
                                 onMouseDown={(e) => e.preventDefault()}
                                 rel="noopener noreferrer"
                                 className="icon-button link-pointer"
-                                title={t('account.openSession.title', {app: liveSession.namedApp})}
+                                title={t('account.openSession.title', {app: liveSession.customApp?.name ?? liveSession.namedApp})}
                             >
                                 <Globe size={16}/>
                             </a>
                         )}
-                        {liveSession.namedApp !== NamedApp.GenericServerViewer && <a
+                        {(liveSession.namedApp !== NamedApp.GenericServerViewer || liveSession.canJoin) && <a
                             onClick={makeGameClientJoinOrSelfInvite}
                             onAuxClick={(e) => e.button === 1 && makeGameClientJoinOrSelfInvite()}
                             onMouseDown={(e) => e.preventDefault()}

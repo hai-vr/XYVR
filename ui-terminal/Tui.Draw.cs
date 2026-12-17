@@ -483,7 +483,7 @@ internal sealed partial class Tui
         var (main, instance) = WorldNameParts(session);
         var room = Math.Max(10, width - 31 - CrowdSize(session));
         main = Text.Truncate(main, room);
-        var title = new Line(" ").Add(Apps.Short(session.namedApp), Apps.ColorOf(session.namedApp)).Add(" ")
+        var title = new Line(" ").Add(Apps.Short(session), Apps.ColorOf(session)).Add(" ")
             .Add(main, Color.Default, true)
             .AddDim(Text.Truncate(instance, room - Text.Width(main)))
             .Add($"  {Capacity(session)}", Color.Cyan);
@@ -531,7 +531,25 @@ internal sealed partial class Tui
 
     private List<Line> ConnectionRows(Connection connection)
     {
-        var app = ConnectionApp(connection.type);
+        var app = ConnectionApp(connection);
+        if (connection.IsServerFile)
+        {
+            var hasPath = connection.serverFile != "";
+            var title = new Line(" ").Add("● ", !hasPath ? Color.Gray : connection.serverFileProblem == null ? Color.Green : Color.Yellow)
+                .Add(app, Apps.ColorOf(app), true)
+                .Add(!hasPath ? "  no file yet" : "  " + string.Join(", ", connection.serverFileApps.Select(Text.Clean)), Color.Gray);
+            var lines = new List<Line> { title };
+            if (!hasPath) return lines;
+
+            var hosts = connection.thumbnailHosts is { } allowed
+                ? allowed.Count == 0 ? "  (no thumbnails)" : $"  (thumbnails from {allowed.Count} hosts)"
+                : "";
+            lines.Add(new Line("     " + World(connection.serverFile) + hosts, Color.Gray));
+            // The problem can quote the path or the file, so it is censored like them.
+            if (connection.serverFileProblem != null) lines.Add(new Line("     " + World(connection.serverFileProblem), Color.Yellow));
+            return lines;
+        }
+
         if (connection.IsServerViewer)
         {
             var header = new Line(" ").Add("● ", connection.servers.Count > 0 ? Color.Green : Color.Gray)
@@ -620,10 +638,10 @@ internal sealed partial class Tui
     {
         var lines = new List<Line>();
         AddWrapped(lines, WorldName(session), width, bold: true);
-        var count = new Line(session.IsServer ? "Basis server" : session.namedApp, Apps.ColorOf(session.namedApp)).Add($"  {Capacity(session)}", Color.Gray);
+        var count = new Line(session.customApp is { } custom ? Text.Clean(custom.name) : session.IsServer ? "Basis server" : session.namedApp, Apps.ColorOf(session)).Add($"  {Capacity(session)}", Color.Gray);
         AddCrowd(count, session);
         lines.Add(count.Add($"  {Apps.AccessLevel(session)}", Color.Gray));
-        if (session.IsServer) AddWrapped(lines, World(session.inAppSessionName), width, Color.Gray);
+        if (!string.IsNullOrWhiteSpace(session.displayAddress)) AddWrapped(lines, World(session.displayAddress), width, Color.Gray);
         if (!string.IsNullOrWhiteSpace(session.organizerName)) AddWrapped(lines, "Organized by " + Name(session.organizerName), width, Color.Gray);
         if (Apps.SessionLink(session) is { } link) AddWrapped(lines, Name(link), width, Color.Blue, click: () => Open(link));
 

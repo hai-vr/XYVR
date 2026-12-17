@@ -11,6 +11,7 @@ public interface ILiveBFF
     string GetAllExistingLiveUserData();
     string GetAllExistingLiveSessionData();
     Task MakeGameClientJoinOrSelfInvite(string appName, string inAppIdentifier, string sessionId);
+    Task JoinServer(string sessionGuid);
 }
 
 [ComVisible(true)]
@@ -124,6 +125,13 @@ public class LiveBFF : ILiveBFF
             }
         });
     }
+
+    // The interfaces name the session, not the address, so that they can't be used to open anything else.
+    public async Task JoinServer(string sessionGuid) => await BFFUtils.LogErrors(this, () =>
+    {
+        if (_appLifecycle.LiveStatusMonitoring.GetSessionByGuid(sessionGuid)?.joinUrl is { } url) Scaffolding.DANGER_OpenJoinUrl(url);
+        return Task.CompletedTask;
+    });
 
     public async Task MakeGameClientJoinOrSelfInvite(string appName, string inAppIdentifier, string sessionId) => await BFFUtils.LogErrors(this, async () =>
     {
