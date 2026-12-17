@@ -104,7 +104,8 @@ internal class VRChatLiveCommunicator
         
         while ((_queue.Count > 0 || _highPriorityQueue.Count > 0) && !_cancellationTokenSource.IsCancellationRequested)
         {
-            var anythingDequeued = _highPriorityQueue.TryDequeue(out var dequeued) || _queue.TryDequeue(out dequeued);
+            var isHighPriority = _highPriorityQueue.TryDequeue(out var dequeued);
+            var anythingDequeued = isHighPriority || _queue.TryDequeue(out dequeued);
             if (anythingDequeued && dequeued is WorldQueueJob worldQueueJob)
             {
                 var worldId = worldQueueJob.worldId;
@@ -158,7 +159,7 @@ internal class VRChatLiveCommunicator
                 {
                     _locationToInstance.TryAdd(instanceQueueJob.worldIdAndInstanceId, locationInformation);
                     
-                    liveSessionsBatch.Add(new ImmutableNonIndexedLiveSession
+                    var liveSession = new ImmutableNonIndexedLiveSession
                     {
                         namedApp = NamedApp.VRChat,
                         qualifiedAppName = VRChatCommunicator.VRChatQualifiedAppName,
@@ -168,8 +169,20 @@ internal class VRChatLiveCommunicator
                         currentAttendance = locationInformation.userCount,
                         ageGated = locationInformation.ageGate,
                         callerInAppIdentifier = _callerInAppIdentifier,
-                    });
-                    XYVRLogging.WriteLine(this, $"Collected live session about {instanceQueueJob.worldIdAndInstanceId}, will batch results... ({liveSessionsBatch.Count} sessions batched so far)");
+                    };
+
+                    if (isHighPriority && OnLiveSessionReceived != null)
+                    {
+                        // Someone is waiting on this one, so it doesn't wait for the batch. An older result for the same
+                        // instance may still be in the batch, and it must not overwrite this newer one later.
+                        liveSessionsBatch.RemoveAll(batched => batched.inAppSessionIdentifier == worldIdAndInstanceId);
+                        await OnLiveSessionReceived(liveSession);
+                    }
+                    else
+                    {
+                        liveSessionsBatch.Add(liveSession);
+                        XYVRLogging.WriteLine(this, $"Collected live session about {instanceQueueJob.worldIdAndInstanceId}, will batch results... ({liveSessionsBatch.Count} sessions batched so far)");
+                    }
                 }
             }
             else if (dequeued is GroupQueueJob groupQueueJob)
@@ -427,7 +440,16 @@ internal class VRChatLiveCommunicator
             
             session = await OnLiveSessionReceived(nonIndexedLiveSession);
 
-            await QueueSessionFetchIfApplicable(content.location);
+            // The contact is added to the participants further below, so if they are already there, they haven't moved.
+            var hasJoined = !session.participants.Any(participant => participant.isKnown && participant.knownAccount!.inAppIdentifier == content.userId);
+            if (hasJoined)
+            {
+                QueueSessionFetchForJoin(content.location);
+            }
+            else
+            {
+                await QueueSessionFetchIfApplicable(content.location);
+            }
         }
                 
         // When the local user leaves VRChat, "user-location" has an offline location, while the user status may still say "active".
@@ -480,6 +502,21 @@ internal class VRChatLiveCommunicator
                 WakeUpQueue();
             }
         }
+    }
+
+    // The number of players has changed, so this fetches again even if the instance was fetched before.
+    // The initial friend list doesn't go through here.
+    private void QueueSessionFetchForJoin(string location)
+    {
+        var worldIdAndInstanceId = WorldIdAndInstanceIdOrNull(location);
+        if (worldIdAndInstanceId == null) return;
+
+        var queueJob = new InstanceQueueJob { worldIdAndInstanceId = worldIdAndInstanceId };
+        if (_highPriorityQueue.Contains(queueJob)) return;
+
+        _allQueued[queueJob] = true;
+        _highPriorityQueue.Enqueue(queueJob);
+        WakeUpQueue();
     }
 
     private string? WorldIdAndInstanceIdOrNull(string contentLocation)
