@@ -37,6 +37,7 @@ internal class VRChatLiveCommunicator
     private readonly CancellationTokenSource _cancellationTokenSource;
 
     private readonly Lock _queueLock = new();
+    // Contains all that was ever queued. Elements are not removed from it, even if it gets out of the queue.
     private readonly ConcurrentDictionary<IQueueJob, bool> _allQueued = new();
     private readonly ConcurrentQueue<IQueueJob> _queue = new();
     private readonly ConcurrentQueue<IQueueJob> _highPriorityQueue = new();
