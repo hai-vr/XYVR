@@ -166,7 +166,9 @@ export const LiveSession = React.memo(function LiveSession({
             height: '100%'
         }}>
             <div style={{
-                background: background,
+                // Don't use the "background" shorthand here: when the thumbnail arrives, React would only rewrite that one,
+                // which resets the size, position and repeat set below, and they would not be applied again.
+                backgroundImage: background,
                 // filter: liveSession.isVirtualSpacePrivate || debugMode.demoMode === DemonstrationMode.Everything ? 'blur(10px)' : 'none',
                 // backdropFilter: liveSession.isVirtualSpacePrivate || debugMode.demoMode === DemonstrationMode.Everything ? 'blur(10px)' : 'none',
                 backgroundBlendMode: 'var(--live-session-blend-mode), normal',

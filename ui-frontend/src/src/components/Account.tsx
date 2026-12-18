@@ -166,7 +166,9 @@ const Account = ({
                  style={{position: 'relative'}}>
                 {illustrativeDisplay && clickOpensIndividual && <div style={{
                     // Only request the illustration when there is one, as failed requests are not cached and would be repeated on every repaint.
-                    background: `${portrait ? 'var(--account-illustrative-overlay)' : 'var(--account-illustrative-overlay-not-portrait)'}, ${clickOpensIndividual.hasProfileIllustration ? `url("individualprofile://${clickOpensIndividual.guid}"), ` : ''}var(--bg-primary)`,
+                    // Not the "background" shorthand: rewriting it would reset the size, position and repeat below.
+                    backgroundImage: `${portrait ? 'var(--account-illustrative-overlay)' : 'var(--account-illustrative-overlay-not-portrait)'}${clickOpensIndividual.hasProfileIllustration ? `, url("individualprofile://${clickOpensIndividual.guid}")` : ''}`,
+                    backgroundColor: 'var(--bg-primary)',
                     backgroundBlendMode: 'normal',
                     backgroundSize: 'cover',
                     backgroundPosition: portrait ? '50% 50%' : '50% 33%',
