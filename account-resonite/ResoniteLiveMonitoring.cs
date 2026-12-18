@@ -74,6 +74,7 @@ public class ResoniteLiveMonitoring : ILiveMonitoring, IDisposable
                 }
             };
             _liveComms.OnSessionUpdated += WhenSessionUpdated;
+            _liveComms.OnContactsConfirmed += confirmed => _monitoring.MarkUnconfirmedAsOffline(NamedApp.Resonite, _callerInAppIdentifier!, confirmed);
             
             await _liveComms.Connect();
             
@@ -135,6 +136,9 @@ public class ResoniteLiveMonitoring : ILiveMonitoring, IDisposable
 
         foreach (var userUpdate in _monitoring.GetAllUserData(NamedApp.Resonite))
         {
+            // Their hashes may be from before we lost the connection, and must not bring their sessions back.
+            if (userUpdate.onlineStatus == OnlineStatus.Offline) continue;
+
             var specifics = (ImmutableResoniteLiveSessionSpecifics)userUpdate.sessionSpecifics!;
             if (specifics.userHashSalt != null)
             {

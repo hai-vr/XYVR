@@ -14,6 +14,7 @@ internal class ChilloutVRLiveCommunicator
     private ChilloutVRWebsocketClient _wsClient;
     private ChilloutVRAPI? _api;
     private bool _hasInitiatedDisconnect;
+    private readonly ConnectionRoundCall _roundCall = new();
 
     private readonly Lock _queueLock = new();
     private readonly ConcurrentQueue<string> _fetchInstanceQueue = new();
@@ -24,6 +25,9 @@ internal class ChilloutVRLiveCommunicator
 
     public event CvrLiveSessionReceived? OnLiveSessionReceived;
     public delegate Task<ImmutableLiveSession> CvrLiveSessionReceived(ImmutableNonIndexedLiveSession liveSession);
+
+    public event CvrContactsConfirmed? OnContactsConfirmed;
+    public delegate Task CvrContactsConfirmed(IReadOnlySet<string> inAppIdentifiers);
 
     public ChilloutVRLiveCommunicator(ICredentialsStorage credentialsStorage, string callerInAppIdentifier)
     {
@@ -60,12 +64,26 @@ internal class ChilloutVRLiveCommunicator
         var token__sensitive = await GetToken__sensitive();
         if (token__sensitive != null)
         {
+            _ = _roundCall.Start(ReportContacts);
             await _wsClient.Connect(token__sensitive.username, token__sensitive.accessKey);
+        }
+    }
+
+    private async Task ReportContacts(IReadOnlySet<string> inAppIdentifiers)
+    {
+        try
+        {
+            if (OnContactsConfirmed != null) await OnContactsConfirmed.Invoke(inAppIdentifiers);
+        }
+        catch (Exception e)
+        {
+            XYVRLogging.ErrorWriteLine(this, e);
         }
     }
 
     public async Task Disconnect()
     {
+        _roundCall.Cancel();
         _hasInitiatedDisconnect = true;
         await _wsClient.Disconnect();
     }
@@ -155,8 +173,10 @@ internal class ChilloutVRLiveCommunicator
             if (type == CvrWebsocketMessageType.ONLINE_FRIENDS)
             {
                 var friendData = rootObj["Data"].ToObject<CvrWebsocketOnlineFriendsResponse[]>();
+                _roundCall.Answered();
                 foreach (var friend in friendData)
                 {
+                    _roundCall.Heard(friend.Id);
                     ImmutableLiveUserSessionState state = await GetSessionState(friend);
 
                     await OnLiveUpdateReceived(new ImmutableLiveUserUpdate()
@@ -238,6 +258,7 @@ internal class ChilloutVRLiveCommunicator
         try
         {
             XYVRLogging.WriteLine(this, $"We got disconnected from the CVR WS API. Reason: {reason}");
+            _roundCall.Cancel();
             if (!_hasInitiatedDisconnect)
             {
                 XYVRLogging.WriteLine(this, "Will try reconnecting.");

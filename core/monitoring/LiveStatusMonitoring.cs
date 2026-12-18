@@ -190,6 +190,31 @@ public class LiveStatusMonitoring : IDisposable
         }
     }
 
+    /// After connecting again to a service, marks those it did not tell us about again as offline: they went away
+    /// while we could not hear it. This takes them out of their sessions, so that those don't stay around forever.
+    public async Task MarkUnconfirmedAsOffline(NamedApp namedApp, string callerInAppIdentifier, IReadOnlySet<string> confirmedInAppIdentifiers)
+    {
+        foreach (var update in GetAllUserData(namedApp))
+        {
+            // The list of contacts does not include ourselves.
+            if (update.callerInAppIdentifier != callerInAppIdentifier
+                || update.inAppIdentifier == callerInAppIdentifier
+                || confirmedInAppIdentifiers.Contains(update.inAppIdentifier)) continue;
+            
+            if (update.onlineStatus == OnlineStatus.Offline
+                && update.mainSession is not { knowledge: LiveUserSessionKnowledge.Known }
+                && update.multiSessionGuids.IsEmpty) continue;
+
+            await MergeUser(update with
+            {
+                trigger = "Reconnection",
+                onlineStatus = OnlineStatus.Offline,
+                mainSession = new ImmutableLiveUserSessionState { knowledge = LiveUserSessionKnowledge.Offline },
+                multiSessionGuids = []
+            });
+        }
+    }
+
     private ImmutableLiveSession? InternalRemoveParticipant(NamedApp namedApp, ImmutableParticipant usingParticipant)
     {
         if (usingParticipant is not { isKnown: true }) return null;

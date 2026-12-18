@@ -23,6 +23,8 @@ internal partial class ResoniteLiveCommunicator
     public delegate Task LiveUpdateReceived(ImmutableLiveUserUpdate liveUpdate);
     
     public event Action? OnReconnected;
+    public event Func<IReadOnlySet<string>, Task>? OnContactsConfirmed;
+    private readonly ConnectionRoundCall _roundCall = new();
     
     public event Action<SessionUpdateJsonObject>? OnSessionUpdated;
 
@@ -42,6 +44,7 @@ internal partial class ResoniteLiveCommunicator
         {
             try
             {
+                _ = _roundCall.Start(ReportContacts);
                 await _srClient.SubmitRequestStatus();
                 OnReconnected?.Invoke();
             }
@@ -55,6 +58,7 @@ internal partial class ResoniteLiveCommunicator
 
     public async Task Connect()
     {
+        _ = _roundCall.Start(ReportContacts);
         await _srClient.StartAsync((await GetToken__sensitive())!);
         await _srClient.SubmitRequestStatus();
         
@@ -63,8 +67,21 @@ internal partial class ResoniteLiveCommunicator
         // XYVRLogging.WriteLine(this, sessionsTemp);
     }
     
+    private async Task ReportContacts(IReadOnlySet<string> inAppIdentifiers)
+    {
+        try
+        {
+            if (OnContactsConfirmed != null) await OnContactsConfirmed.Invoke(inAppIdentifiers);
+        }
+        catch (Exception e)
+        {
+            XYVRLogging.ErrorWriteLine(this, e);
+        }
+    }
+
     public async Task Disconnect()
     {
+        _roundCall.Cancel();
         await _srClient.StopAsync();
     }
 
@@ -72,6 +89,7 @@ internal partial class ResoniteLiveCommunicator
     {
         try
         {
+            _roundCall.Heard(statusUpdate.userId);
             var status = ParseOnlineStatus(statusUpdate.onlineStatus);
             var liveSessionState = await DeriveSessionState(statusUpdate, status);
         

@@ -60,6 +60,9 @@ internal class VRChatLiveCommunicator
     public event GroupResolved? OnGroupCached;
     public delegate Task GroupResolved(CachedGroup world);
 
+    public event FriendsListed? OnFriendsListed;
+    public delegate Task FriendsListed(IReadOnlySet<string> inAppIdentifiers);
+
     public event SessionRetrieved? OnSessionRetrieved;
     public delegate Task SessionRetrieved(VRChatInstance world);
 
@@ -252,6 +255,7 @@ internal class VRChatLiveCommunicator
         
         _api ??= await InitializeAPI();
 
+        var listed = new HashSet<string>();
         var contactsAsyncEnum = _api.ListFriends(ListFriendsRequestType.OnlyOnline, DataCollectionReason.FindUndiscoveredAccounts);
         await foreach (var friend in contactsAsyncEnum)
         {
@@ -259,6 +263,7 @@ internal class VRChatLiveCommunicator
             {
                 throw new OperationCanceledException(_cancellationTokenSource.Token);
             }
+            listed.Add(friend.id);
             if (OnLiveUpdateReceived != null && OnLiveSessionReceived != null)
             {
                 try
@@ -326,6 +331,9 @@ internal class VRChatLiveCommunicator
                 }
             }
         }
+        
+        // Only reached if the whole list was read. After a reconnection, those missing from it have gone offline.
+        if (OnFriendsListed != null) await OnFriendsListed.Invoke(listed);
         
         await _wsClient.Connect(await GetToken__sensitive());
     }

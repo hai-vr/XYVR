@@ -34,6 +34,7 @@ public class ChilloutVRLiveMonitoring(LiveStatusMonitoring monitoring, ICredenti
                  //XYVRLogging.WriteLine(this, $"OnLiveSessionReceived: {JsonConvert.SerializeObject(session)}");
                 return await monitoring.MergeSession(session);
             };
+            _liveComms.OnContactsConfirmed += confirmed => monitoring.MarkUnconfirmedAsOffline(NamedApp.ChilloutVR, _callerInAppIdentifier, confirmed);
             await _liveComms.Connect();
 
             _ = Task.Run(BackgroundTask, _cancellationTokenSource.Token);

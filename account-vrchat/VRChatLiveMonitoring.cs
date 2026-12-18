@@ -45,6 +45,7 @@ public class VRChatLiveMonitoring : ILiveMonitoring
                 // XYVRLogging.WriteLine(this, $"OnLiveSessionReceived: {JsonConvert.SerializeObject(session, serializer)}");
                 return await _monitoring.MergeSession(session);
             };
+            _liveComms.OnFriendsListed += listed => _monitoring.MarkUnconfirmedAsOffline(NamedApp.VRChat, _callerInAppIdentifier, listed);
             _liveComms.OnWorldCached += async world =>
             {
                 XYVRLogging.WriteLine(this, $"A world was cached: {world.worldId} {world.name} by {world.authorName}");
