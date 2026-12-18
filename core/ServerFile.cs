@@ -140,16 +140,7 @@ public static partial class ServerFile
         var bytes = new byte[base64.Length];
         if (!Convert.TryFromBase64String(base64, bytes, out var length) || length > MaximumIconBytes) return null;
 
-        ReadOnlySpan<byte> image = bytes.AsSpan(0, length);
-        var isOfItsType = match.Groups[1].Value switch
-        {
-            "png" => image.StartsWith(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }),
-            "jpeg" => image.StartsWith(new byte[] { 0xFF, 0xD8, 0xFF }),
-            "gif" => image.StartsWith("GIF87a"u8) || image.StartsWith("GIF89a"u8),
-            "webp" => image.Length >= 12 && image.StartsWith("RIFF"u8) && image[8..].StartsWith("WEBP"u8),
-            _ => false
-        };
-        return isOfItsType ? icon : null;
+        return ImageHeader.ContentTypeOrNull(bytes.AsSpan(0, length)) == "image/" + match.Groups[1].Value ? icon : null;
     }
 
     /// Like ParseOrNull, for a file on disk.

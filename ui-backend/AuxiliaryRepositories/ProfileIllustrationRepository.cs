@@ -1,5 +1,6 @@
 ﻿using System.Collections.Concurrent;
 using ImageMagick;
+using XYVR.Core;
 using XYVR.Scaffold;
 
 namespace XYVR.UI.Backend.AuxiliaryRepositories;
@@ -22,8 +23,11 @@ public class ProfileIllustrationRepository
         return _storage;
     }
     
-    public async Task AssignIllustration(string individualGuid, byte[] data, string type)
+    public async Task AssignIllustration(string individualGuid, byte[] data)
     {
+        var type = ImageHeader.ContentTypeOrNull(data)
+                   ?? throw new ArgumentException("Not an accepted picture. It must be a PNG, JPEG, GIF or WebP file.");
+        
         await _storage.Store(individualGuid, data, type);
         _resizedCache.TryRemove(individualGuid, out _);
     }
@@ -45,13 +49,42 @@ public class ProfileIllustrationRepository
 
     private async Task<ProfileIllustration?> ResizeOrNull(string individualGuid)
     {
-        var (type, bytes) = await _storage.RetrieveOrNull(individualGuid);
-        if (type == null) return null;
+        var (storedType, bytes) = await _storage.RetrieveOrNull(individualGuid);
+        if (storedType == null) return null;
+        
+        // Checked again here, as the file may have been stored before this check existed, or changed on disk.
+        var type = ImageHeader.ContentTypeOrNull(bytes);
+        if (type == null)
+        {
+            XYVRLogging.ErrorWriteLine(this, $"The illustration of {individualGuid} is not a PNG, JPEG, GIF or WebP file, it will not be shown.");
+            return null;
+        }
         
         var value = new ProfileIllustration { individualGuid = individualGuid, data = bytes, type = type };
-        if (value.type.Contains("gif")) return value;
+        if (type == "image/gif") return value;
 
-        using var image = new MagickImage(bytes);
+        try
+        {
+            return ResizedToPng(value);
+        }
+        catch (MagickException e)
+        {
+            XYVRLogging.ErrorWriteLine(this, $"The illustration of {individualGuid} could not be read: {e.Message}");
+            return null;
+        }
+    }
+
+    private static ProfileIllustration ResizedToPng(ProfileIllustration value)
+    {
+        // ImageMagick is told which decoder to use. Left to itself, it would guess among all the formats it knows.
+        var format = value.type switch
+        {
+            "image/png" => MagickFormat.Png,
+            "image/jpeg" => MagickFormat.Jpeg,
+            "image/webp" => MagickFormat.WebP,
+            _ => throw new ArgumentOutOfRangeException(nameof(value), value.type, null)
+        };
+        using var image = new MagickImage(value.data, new MagickReadSettings { Format = format });
 
         uint targetWidth = 150;
         uint targetHeight = 250;

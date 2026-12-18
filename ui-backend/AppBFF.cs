@@ -86,18 +86,11 @@ public class AppBFF : IAppBFF
         var profileIllustration = JsonConvert.DeserializeObject<ProfileIllustrationRequest>(data);
         XYVRLogging.WriteLine(this, $"Assign profile illustration was called: {profileIllustration.individualGuid}");
 
-        var fileType = profileIllustration.file.type;
-        var isValidFileType = fileType.Contains("/gif") || fileType.Contains("/png") || fileType.Contains("/webp") || fileType.Contains("/jpg") || fileType.Contains("/jpeg");
-        if (!isValidFileType)
-        {
-            throw new ArgumentException($"Not accepted file type: {fileType}");
-        }
-
         // This is just to check that it exists
         _ = _appLifecycle.IndividualRepository.GetByGuid(profileIllustration.individualGuid);
 
         var byteData = Convert.FromBase64String(profileIllustration.file.base64Content);
-        await _appLifecycle.ProfileIllustrationRepository.AssignIllustration(profileIllustration.individualGuid, byteData, fileType);
+        await _appLifecycle.ProfileIllustrationRepository.AssignIllustration(profileIllustration.individualGuid, byteData);
         await Scaffolding.SaveProfileIllustrationStorage(_appLifecycle.ProfileIllustrationRepository.SerializeStorage());
 
         // The UI only requests illustrations of individuals that have one, so it needs to know about the new one.
