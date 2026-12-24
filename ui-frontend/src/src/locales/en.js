@@ -1,4 +1,4 @@
-﻿export default {
+export default {
     // V0.0.1-alpha.11
     "account.badge.bot": "Bot",
     "account.badge.contact": "Contact",
@@ -175,4 +175,5 @@
     "tags.problem.NameTaken": "Another tag already has this name.",
     "tags.problem.BadColor": "This is not a color.",
     "tags.problem.NotFound": "This tag no longer exists.",
+    "addressBook.search.tag.example": "to find people by the name or ID of their tags.",
 }

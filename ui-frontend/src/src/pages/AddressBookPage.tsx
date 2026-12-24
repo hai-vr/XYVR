@@ -35,6 +35,7 @@ import {useTranslation} from "react-i18next";
 import IndividualDetailsModal from "../components/IndividualDetailsModal.tsx";
 import Account from "../components/Account.tsx";
 import {SupportedApps, SupportedAppsByNamedApp} from "../supported-apps.tsx";
+import {useTags} from "../components/Tags.tsx";
 
 const sortIndividuals = (individuals: FrontIndividual[], unparsedSearchField: string) => {
     if (!unparsedSearchField) {
@@ -117,6 +118,7 @@ function AddressBookPage({ isDark,
                          }: AddressBookPageProps) {
     const dotNetApi = useMemo(() => new DotNetApi(), []);
     const { t } = useTranslation();
+    const { tags } = useTags();
 
     const navigate = useNavigate()
     const searchInputRef = useRef<HTMLInputElement>(null)
@@ -314,8 +316,8 @@ function AddressBookPage({ isDark,
     // Use the custom hooks for sorting and filtering
     const sortedIndividuals = useMemo(() => {
         // it's faster to filter first then sort on a subset of the data
-        return sortIndividuals(individuals.filter(ind => isIndividualVisible(ind, debouncedSearchField, showOnlyContacts, mergeAccountGuidOrUnd)), debouncedSearchField);
-    }, [individuals, debouncedSearchField, showOnlyContacts, mergeAccountGuidOrUnd]);
+        return sortIndividuals(individuals.filter(ind => isIndividualVisible(ind, debouncedSearchField, showOnlyContacts, mergeAccountGuidOrUnd, tags)), debouncedSearchField);
+    }, [individuals, debouncedSearchField, showOnlyContacts, mergeAccountGuidOrUnd, tags]);
 
     // Get the currently displayed individuals (for infinite scrolling)
     const displayedIndividuals = useMemo(() => {
@@ -657,6 +659,7 @@ function AddressBookPage({ isDark,
                             <p><code className="inline-code-clickable" onClick={() => { setSearchField('session:'); focusSearchInput(); }}>session:<i>mmc</i></code> {t('addressBook.search.session.example')}</p>
                             <p>{t('addressBook.search.quotes.help')} <code className="inline-code-clickable" onClick={() => { setSearchField('session:"'); focusSearchInput(); }}>session:<i>"h p"</i></code></p>
                             <p><code className="inline-code-clickable" onClick={() => { setSearchField('accounts:>1 '); focusSearchInput(); }}>accounts:&gt;1</code> {t('addressBook.search.accounts.example')}</p>
+                            <p><code className="inline-code-clickable" onClick={() => { setSearchField('tag:'); focusSearchInput(); }}>tag:<i>friends</i></code> {t('addressBook.search.tag.example')}</p>
                             <p><code className="inline-code-clickable" onClick={() => { setSearchField('has:alt '); focusSearchInput(); }}>has:alt</code> {t('addressBook.search.hasAltAccount.example')}</p>
                             <p><code className="inline-code-clickable" onClick={() => { setSearchField('on: '); focusSearchInput(); }}>on:</code> {t('addressBook.search.on.example')}</p>
                             {SupportedApps

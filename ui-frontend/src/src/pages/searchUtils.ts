@@ -2,7 +2,7 @@
 import {convertConfusablesToLatin} from "./confusables.ts";
 import {
     type FrontAccount,
-    type FrontIndividual, NamedApp,
+    type FrontIndividual, type FrontTag, NamedApp,
     OnlineStatus,
     type OnlineStatusType
 } from "../types/CoreTypes.ts";
@@ -185,6 +185,7 @@ session:"hello world"
             || term.startsWith('name:')
             || term.startsWith('on:')
             || term.startsWith('session:')
+            || term.startsWith('tag:')
             || term === ':confusables'
             || term === ':help'
             || term === 'has:alt'
@@ -358,8 +359,19 @@ export const accountMatchesFromRegularTerms = (account: FrontAccount, regularTer
     return callerNotesMatch;
 };
 
+// "tag:" is about the individual, not about their accounts. It matches a part of the name of one of their tags,
+// or the whole ID of one. An empty one matches anyone who has a tag.
+const matchesTagTerm = (individual: FrontIndividual, term: string, tags: FrontTag[]) => {
+    const searchString = term.substring(4);
+    const variants = generateKanaVariants(searchString).map(it => removeDiacritics(it));
+
+    return tags.some(tag => individual.tags?.includes(tag.guid)
+        && (tag.guid.toLowerCase() === searchString
+            || variants.some(variant => removeDiacritics(tag.name.toLowerCase()).includes(variant))));
+};
+
 // Main filtering function
-export const isIndividualVisible = (individual: FrontIndividual, unparsedSearchTerms: string, showOnlyContacts: boolean = false, mergeAccountGuidOrUnd?: string) => {
+export const isIndividualVisible = (individual: FrontIndividual, unparsedSearchTerms: string, showOnlyContacts: boolean = false, mergeAccountGuidOrUnd?: string, tags: FrontTag[] = []) => {
     if (mergeAccountGuidOrUnd !== undefined && individual.guid === mergeAccountGuidOrUnd) return true;
 
     // First apply the contact filter
@@ -373,7 +385,11 @@ export const isIndividualVisible = (individual: FrontIndividual, unparsedSearchT
     const convertConfusables = specialTerms.includes(':confusables');
 
     // Check special terms first
-    if (specialTerms.length > 0 && !anyAccountMatchesSpecialTerms(individual.accounts, specialTerms, false, convertConfusables)) {
+    if (!specialTerms.filter(term => term.startsWith('tag:')).every(term => matchesTagTerm(individual, term, tags))) {
+        return false;
+    }
+    const accountTerms = specialTerms.filter(term => !term.startsWith('tag:'));
+    if (accountTerms.length > 0 && !anyAccountMatchesSpecialTerms(individual.accounts, accountTerms, false, convertConfusables)) {
         return false;
     }
 

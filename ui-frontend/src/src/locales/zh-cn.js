@@ -174,5 +174,6 @@ export default {
     "tags.problem.EmptyName": "标签需要名称。", // Generated
     "tags.problem.NameTaken": "已有同名标签。", // Generated
     "tags.problem.BadColor": "这不是有效的颜色。", // Generated
-    "tags.problem.NotFound": "此标签已不存在。", // Generated
+    "tags.problem.NotFound": "此标签已不存在。", // Generated,
+    "addressBook.search.tag.example": "按标签名称或 ID 查找用户。", // Generated
 }

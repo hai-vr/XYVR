@@ -1,4 +1,4 @@
-﻿export default {
+export default {
     // V0.0.1-alpha.11
     "account.badge.bot": "ボット",
     "account.badge.contact": "フレンド", // In japanese, contact translated as "friend" in resonite for historical reasons.
@@ -174,5 +174,6 @@
     "tags.problem.EmptyName": "タグには名前が必要です。", // Generated
     "tags.problem.NameTaken": "同じ名前のタグがすでにあります。", // Generated
     "tags.problem.BadColor": "色の指定が正しくありません。", // Generated
-    "tags.problem.NotFound": "このタグはもう存在しません。", // Generated
+    "tags.problem.NotFound": "このタグはもう存在しません。", // Generated,
+    "addressBook.search.tag.example": "タグの名前またはIDでユーザーを検索します。", // Generated
 }

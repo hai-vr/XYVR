@@ -1,23 +1,26 @@
 using System.Text;
+using XYVR.Core;
 
 namespace XYVR.UI.Terminal;
 
 /// The search syntax, ported from ui-frontend/src/src/pages/searchUtils.ts so that both interfaces find the same things.
 internal sealed class Search
 {
-    private static readonly string[] Prefixes = ["app:", "accounts:", "links:", "bio:", "alias:", "name:", "on:", "session:"];
+    private static readonly string[] Prefixes = ["app:", "accounts:", "links:", "bio:", "alias:", "name:", "on:", "session:", "tag:"];
 
     private readonly List<string> _specialTerms = [];
     private readonly List<string> _regularTerms = [];
     private readonly List<string[]> _regularVariants;
     private readonly bool _confusables;
+    private readonly IReadOnlyList<ImmutableTag> _tags;
 
     public bool IsEmpty { get; }
     public bool ShowBios => _specialTerms.Any(it => it.StartsWith("bio:"));
     public bool ShowAliases => _specialTerms.Any(it => it.StartsWith("alias:"));
 
-    public Search(string query)
+    public Search(string query, IReadOnlyList<ImmutableTag> tags)
     {
+        _tags = tags;
         IsEmpty = string.IsNullOrWhiteSpace(query);
         foreach (var term in SplitQuoted(query.ToLowerInvariant().Trim()))
         {
@@ -65,7 +68,8 @@ internal sealed class Search
     public bool Matches(Individual individual)
     {
         if (IsEmpty) return true;
-        if (!_specialTerms.All(term => MatchesSpecial(individual.accounts, term))) return false;
+        // "tag:" is about the individual, not about their accounts.
+        if (!_specialTerms.All(term => term.StartsWith("tag:") ? MatchesTag(individual, term[4..]) : MatchesSpecial(individual.accounts, term))) return false;
         if (_regularTerms.Count == 0) return true;
         if (_regularTerms.Any(term => individual.accounts.Any(account => account.inAppIdentifier.ToLowerInvariant() == term))) return true;
 
@@ -74,6 +78,15 @@ internal sealed class Search
         if (_regularVariants.All(variants => variants.Any(v => name.Contains(v) || note.Contains(v)))) return true;
 
         return individual.accounts.Any(AccountMatches);
+    }
+
+    /// A part of the name of one of their tags, or the whole ID of one. An empty value matches anyone who has a tag.
+    private bool MatchesTag(Individual individual, string value)
+    {
+        var variants = KanaVariants(value).Select(it => Normalize(it)).ToArray();
+        return _tags.Any(tag => individual.tags.Contains(tag.guid)
+                                && (tag.guid.Equals(value, StringComparison.OrdinalIgnoreCase)
+                                    || variants.Any(Normalize(tag.name.ToLowerInvariant()).Contains)));
     }
 
     private bool AccountMatches(Account account)

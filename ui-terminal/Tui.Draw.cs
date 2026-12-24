@@ -215,7 +215,7 @@ internal sealed partial class Tui
         if (!_entriesStale) return;
         _entriesStale = false;
 
-        var search = new Search(_query);
+        var search = new Search(_query, _book.Tags);
         switch (_view)
         {
             case View.Contacts:
@@ -719,6 +719,7 @@ internal sealed partial class Tui
             ("bio:creator", "Profile text"),
             ("links:misskey", "Profile links"),
             ("session:mmc", "People in a world whose name matches"),
+            ("tag:friends", "People with a tag of that name, or ID"),
             ("session:\"h p\"", "Quotes keep spaces"),
             ("on:  on:vrchat", "Online, anywhere or on one app"),
             ("app:resonite", "Has an account on that app"),
