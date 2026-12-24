@@ -126,7 +126,8 @@ internal class ResoniteSignalRClient
     {
         try
         {
-            XYVRLogging.WriteLine(this, $"Connection closed. Exception?: {exception?.Message}");
+            // The polling monitor closes a connection every minute; only unexpected closures are worth a line.
+            if (exception != null) XYVRLogging.WriteLine(this, $"Connection closed. Exception: {exception.Message}");
             return Task.CompletedTask;
         }
         catch (Exception e)

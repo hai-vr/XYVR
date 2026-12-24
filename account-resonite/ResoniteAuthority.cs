@@ -36,7 +36,7 @@ public class ResoniteAuthority : IAuthority
 
     public async Task<ILiveMonitoring> NewLiveMonitoring(LiveStatusMonitoring monitoring, ICredentialsStorage credentialsStorage)
     {
-        return new ResoniteLiveMonitoring(credentialsStorage, monitoring, await _resoniteUidProviderFn());
+        return new ResonitePollingMonitoring(credentialsStorage, monitoring, await _resoniteUidProviderFn());
     }
 
     public async Task<ImmutableNonIndexedAccount> ResolveCallerAccount(ICredentialsStorage credentialsStorage)

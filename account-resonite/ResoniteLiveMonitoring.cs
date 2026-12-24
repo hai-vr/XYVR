@@ -8,6 +8,8 @@ using XYVR.Core;
 
 namespace XYVR.AccountAuthority.Resonite;
 
+/// Dormant: replaced by <see cref="ResonitePollingMonitoring"/>. Staying connected to the hub receives about
+/// 80 KB of session updates per second. Its session conversion is still used.
 public class ResoniteLiveMonitoring : ILiveMonitoring, IDisposable
 {
     private readonly ICredentialsStorage _credentialsStorage;
@@ -91,42 +93,7 @@ public class ResoniteLiveMonitoring : ILiveMonitoring, IDisposable
     {
         var sessionId = sessionUpdate.sessionId;
 
-        // As a precaution, we only accept thumbnail URLs if they point to resonite.com or any subdomain of it
-        // to prevent a possible violation of privacy as we don't know how much we can trust the incoming data.
-        var sanitizedThumbnailUrl = sessionUpdate.thumbnailUrl != null ? EnsureUrlIsResoniteDotComOrNull(sessionUpdate.thumbnailUrl) : null;
-
-        var markers = ToMarker(sessionUpdate.accessLevel);
-        if (sessionUpdate.headlessHost) markers.Add(LiveSessionMarker.ResoniteHeadless);
-        
-        var correspondingSession = await _monitoring.MergeSession(new ImmutableNonIndexedLiveSession
-        {
-            namedApp = NamedApp.Resonite,
-            qualifiedAppName = ResoniteCommunicator.ResoniteQualifiedAppName,
-            inAppVirtualSpaceName = ResoniteLiveCommunicator.ExtractTextFromColorTags(sessionUpdate.name),
-            inAppSessionIdentifier = sessionId,
-            inAppHost = new ImmutableLiveSessionHost { inAppHostIdentifier = sessionUpdate.hostUserId, inAppHostDisplayName = sessionUpdate.hostUsername },
-            currentAttendance = sessionUpdate.joinedUsers,
-            sessionCapacity = sessionUpdate.maxUsers,
-            virtualSpaceDefaultCapacity = sessionUpdate.maxUsers,
-            thumbnailUrl = sanitizedThumbnailUrl,
-
-            allParticipants = sessionUpdate.sessionUsers
-                .Select(x=>new ImmutableParticipant {
-                    isHost = sessionUpdate.hostUserId != null ? 
-                        sessionUpdate.hostUserId == x.userID
-                        : sessionUpdate.hostUsername == x.username,
-                    isKnown = false, 
-                    unknownAccount = new() { 
-                        inAppDisplayName = x.username,
-                        inAppIdentifier = x.userID
-                    } 
-                }
-            ).ToImmutableArray(),
-            
-            markers = [..markers],
-
-            callerInAppIdentifier = _callerInAppIdentifier!
-        });
+        var correspondingSession = await _monitoring.MergeSession(ToLiveSession(sessionUpdate, _callerInAppIdentifier!));
         
         _hashToSession.SubmitSession(new SessionBrief
         {
@@ -170,7 +137,47 @@ public class ResoniteLiveMonitoring : ILiveMonitoring, IDisposable
         }
     }
 
-    private List<LiveSessionMarker> ToMarker(string sessionUpdateAccessLevel)
+    internal static ImmutableNonIndexedLiveSession ToLiveSession(SessionUpdateJsonObject sessionUpdate, string callerInAppIdentifier)
+    {
+        // As a precaution, we only accept thumbnail URLs if they point to resonite.com or any subdomain of it
+        // to prevent a possible violation of privacy as we don't know how much we can trust the incoming data.
+        var sanitizedThumbnailUrl = sessionUpdate.thumbnailUrl != null ? EnsureUrlIsResoniteDotComOrNull(sessionUpdate.thumbnailUrl) : null;
+
+        var markers = ToMarker(sessionUpdate.accessLevel);
+        if (sessionUpdate.headlessHost) markers.Add(LiveSessionMarker.ResoniteHeadless);
+        
+        return new ImmutableNonIndexedLiveSession
+        {
+            namedApp = NamedApp.Resonite,
+            qualifiedAppName = ResoniteCommunicator.ResoniteQualifiedAppName,
+            inAppVirtualSpaceName = ResoniteLiveCommunicator.ExtractTextFromColorTags(sessionUpdate.name),
+            inAppSessionIdentifier = sessionUpdate.sessionId,
+            inAppHost = new ImmutableLiveSessionHost { inAppHostIdentifier = sessionUpdate.hostUserId, inAppHostDisplayName = sessionUpdate.hostUsername },
+            currentAttendance = sessionUpdate.joinedUsers,
+            sessionCapacity = sessionUpdate.maxUsers,
+            virtualSpaceDefaultCapacity = sessionUpdate.maxUsers,
+            thumbnailUrl = sanitizedThumbnailUrl,
+
+            allParticipants = sessionUpdate.sessionUsers
+                .Select(x=>new ImmutableParticipant {
+                    isHost = sessionUpdate.hostUserId != null ? 
+                        sessionUpdate.hostUserId == x.userID
+                        : sessionUpdate.hostUsername == x.username,
+                    isKnown = false, 
+                    unknownAccount = new() { 
+                        inAppDisplayName = x.username,
+                        inAppIdentifier = x.userID
+                    } 
+                }
+            ).ToImmutableArray(),
+            
+            markers = [..markers],
+
+            callerInAppIdentifier = callerInAppIdentifier
+        };
+    }
+
+    private static List<LiveSessionMarker> ToMarker(string sessionUpdateAccessLevel)
     {
         return sessionUpdateAccessLevel switch
         {
@@ -278,7 +285,7 @@ public class ResoniteLiveMonitoring : ILiveMonitoring, IDisposable
         return Task.CompletedTask;
     }
 
-    private static void DANGER_OpenResoniteSession(string sessionId)
+    internal static void DANGER_OpenResoniteSession(string sessionId)
     {
         if (!sessionId.StartsWith("S-"))
         {

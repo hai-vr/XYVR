@@ -34,7 +34,9 @@ internal class ResoniteAPI
         _cookies = new CookieContainer();
         var handler = new HttpClientHandler
         {
-            CookieContainer = _cookies
+            CookieContainer = _cookies,
+            // The list of public sessions is about three times smaller compressed.
+            AutomaticDecompression = DecompressionMethods.All
         };
         var client = new HttpClient(handler);
         client.DefaultRequestHeaders.UserAgent.ParseAdd(XYVRValues.UserAgent);
@@ -215,6 +217,45 @@ internal class ResoniteAPI
         }
     }
     
+    public async Task<SessionUpdateJsonObject[]> GetPublicSessions(DataCollectionReason dataCollectionReason)
+    {
+        return (await GetPublicOrNull<SessionUpdateJsonObject[]>($"{AuditUrls.ResoniteApiUrl}/sessions", dataCollectionReason))!;
+    }
+
+    /// Returns null if the session has ended or is not public.
+    public Task<SessionUpdateJsonObject?> GetPublicSessionOrNull(string sessionId, DataCollectionReason dataCollectionReason)
+    {
+        return GetPublicOrNull<SessionUpdateJsonObject>($"{AuditUrls.ResoniteApiUrl}/sessions/{Uri.EscapeDataString(sessionId)}", dataCollectionReason);
+    }
+
+    // No credentials are sent, as they don't give anything more.
+    private async Task<T?> GetPublicOrNull<T>(string url, DataCollectionReason dataCollectionReason) where T : class
+    {
+        var requestGuid = XYVRGuids.ForRequest();
+        try
+        {
+            var response = await _client.SendAsync(new HttpRequestMessage(HttpMethod.Get, url));
+            await EnsureRateLimiting(url);
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                DataCollectNotFound(url, requestGuid, await response.Content.ReadAsStringAsync(), dataCollectionReason);
+                return null;
+            }
+
+            EnsureSuccessOrThrowVerbose(response);
+
+            var responseStr = await response.Content.ReadAsStringAsync();
+            DataCollectSuccess(url, requestGuid, responseStr, dataCollectionReason);
+            return JsonConvert.DeserializeObject<T>(responseStr);
+        }
+        catch (Exception)
+        {
+            DataCollectFailure(url, requestGuid, dataCollectionReason);
+            throw;
+        }
+    }
+
     private void DataCollectSuccess(string url, string requestGuid, string responseStr, DataCollectionReason dataCollectionReason)
     {
         _responseCollector.Ingest(new ResponseCollectionTrail

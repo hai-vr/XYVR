@@ -5,6 +5,7 @@ using System.Runtime.Caching;
 
 namespace XYVR.AccountAuthority.Resonite;
 
+/// Dormant: only used by the dormant <see cref="ResoniteLiveMonitoring"/>, apart from its static helpers.
 internal partial class ResoniteLiveCommunicator
 {
     private readonly ICredentialsStorage _credentialsStorage;
@@ -290,7 +291,7 @@ internal partial class ResoniteLiveCommunicator
         return cleanedUp;
     }
 
-    private OnlineStatus ParseOnlineStatus(string onlineStatus)
+    internal static OnlineStatus ParseOnlineStatus(string onlineStatus)
     {
         return onlineStatus switch
         {
