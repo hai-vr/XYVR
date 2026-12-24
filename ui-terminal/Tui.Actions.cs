@@ -154,7 +154,7 @@ internal sealed partial class Tui
 
     private void OpenActions()
     {
-        if (_view == View.Connections && _detail == null)
+        if (_view == View.Settings && _detail == null)
         {
             OpenConnectionActions();
             return;
@@ -267,7 +267,7 @@ internal sealed partial class Tui
     {
         await ReloadConnections();
         var created = _connections[^1];
-        _selected[View.Connections] = created.guid;
+        _selected[View.Settings] = created.guid;
         return created;
     }
 

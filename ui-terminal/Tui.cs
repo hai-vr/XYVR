@@ -10,7 +10,7 @@ internal enum View
 {
     Contacts,
     Live,
-    Connections,
+    Settings,
     Help
 }
 
@@ -135,7 +135,7 @@ internal sealed partial class Tui
                 _dirty = true;
             }
 
-            if (BackendReady && _view == View.Connections && DateTime.UtcNow >= _networkUseNext)
+            if (BackendReady && _view == View.Settings && DateTime.UtcNow >= _networkUseNext)
             {
                 _networkUseNext = DateTime.UtcNow.AddSeconds(2);
                 Start(ReloadNetworkUse);
@@ -165,7 +165,7 @@ internal sealed partial class Tui
 
         if (_book.Individuals.Count == 0 && _connections.Count == 0)
         {
-            _view = View.Connections;
+            _view = View.Settings;
             Notify("Your address book is empty. Add a connection, log in, then /refresh.", 30);
         }
     }
@@ -292,7 +292,7 @@ internal sealed partial class Tui
     private void SwitchTo(View view)
     {
         // The state of server files is only looked at when the connections are asked for.
-        if (view == View.Connections) _ = ReloadConnections();
+        if (view == View.Settings) _ = ReloadConnections();
         _view = view;
         _detail = null;
         _scroll = 0;

@@ -8,7 +8,8 @@ internal sealed partial class Tui
     [
         new("/live", "Show live sessions", () => SwitchTo(View.Live)),
         new("/contacts", "Show the address book", () => SwitchTo(View.Contacts)),
-        new("/connections", "Add accounts, log in and out", () => SwitchTo(View.Connections)),
+        new("/settings", "Show the settings", () => SwitchTo(View.Settings)),
+        new("/connections", "Add accounts, log in and out", () => SwitchTo(View.Settings)),
         new("/refresh", "Download contacts and notes from the connected accounts", Refresh),
         new("/actions", "What can be done with the selection", OpenActions),
         new("/open", "Open the selection in the web browser", () => OpenSelection(false)),
@@ -158,7 +159,7 @@ internal sealed partial class Tui
         if (_input.Value == _query) return;
 
         _query = _input.Value;
-        if (_view is View.Connections or View.Help) _view = View.Contacts;
+        if (_view is View.Settings or View.Help) _view = View.Contacts;
         _detail = null;
         _scroll = 0;
         _selected.Remove(_view);
@@ -207,7 +208,7 @@ internal sealed partial class Tui
     private void NextView() => SwitchTo(_view switch
     {
         View.Live => View.Contacts,
-        View.Contacts => View.Connections,
+        View.Contacts => View.Settings,
         _ => View.Live
     });
 
@@ -273,7 +274,7 @@ internal sealed partial class Tui
         var wasSelected = _entries[SelectedIndex()].Key == key;
         _selected[_view] = key;
 
-        if (_view == View.Connections) OpenActions();
+        if (_view == View.Settings) OpenActions();
         else if (_mergeSource != null && _view == View.Contacts) FinishMerge();
         // With a side panel, the first click shows the entry there, and the second one opens it.
         else if (_listWidth == 0 || wasSelected) ShowDetail(EntryTarget(key));
@@ -370,7 +371,7 @@ internal sealed partial class Tui
 
         if (_view == View.Help) SwitchTo(View.Live);
         else if (_mergeSource != null && _view == View.Contacts && _detail == null) FinishMerge();
-        else if (_view == View.Connections || _detail != null) OpenActions();
+        else if (_view == View.Settings || _detail != null) OpenActions();
         else if (Selected() is { } entry)
         {
             _detail = EntryTarget(entry.Key);

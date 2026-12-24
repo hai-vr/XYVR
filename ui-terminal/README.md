@@ -24,7 +24,7 @@ Type to search. Type `/` for the commands, and `/help` for the keys and the sear
 |--------------|------------------------------|
 | ↑ ↓ PgUp PgDn | Select, or scroll           |
 | Enter        | Details, then actions        |
-| Tab          | Contacts, Live, Connections  |
+| Tab          | Contacts, Live, Settings     |
 | Esc          | Go back, clear the search    |
 | Ctrl+C twice | Save and exit                |
 
@@ -33,6 +33,7 @@ Type to search. Type `/` for the commands, and `/help` for the keys and the sear
 | `/live`        | Live sessions                                       |
 | `/contacts`    | The address book                                    |
 | `/deprioritized` | Worlds which come last in the live sessions       |
+| `/settings`    | Show the settings                                   |
 | `/connections` | Add accounts, log in and out                        |
 | `/refresh`     | Download contacts and notes from connected accounts |
 | `/actions`     | What can be done with the selection                 |
@@ -58,11 +59,11 @@ While you search, Live also lists every contact which matches, below the live re
 
 ### Watching Basis servers
 
-In Connections, add "Basis servers", then give it server addresses (`host` or `host:port`). Their actions add or
+In Settings, under Connections, add "Basis servers", then give it server addresses (`host` or `host:port`). Their actions add or
 remove servers. Servers are asked for their player count once a minute. While at least one player is on a server, it
 is listed under Live in a group above the live sessions, the one with the most players first.
 
-Each connection shows after `⇅` how much data it sent and received in the last minute, 5 minutes, hour and 24 hours.
+In Settings, each connection shows after `⇅` how much data it sent and received in the last minute, 5 minutes, hour and 24 hours.
 This is counted from when XYVR starts, and is not saved.
 
 Wide windows (100 columns or more) show the details of the selection next to the list.

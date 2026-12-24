@@ -62,7 +62,7 @@ internal sealed partial class Tui
     private Line Header(int width)
     {
         var line = new Line(" XYVR ", Color.Magenta, true);
-        foreach (var (view, name) in new[] { (View.Live, "Live"), (View.Contacts, "Contacts"), (View.Connections, "Connections") })
+        foreach (var (view, name) in new[] { (View.Live, "Live"), (View.Contacts, "Contacts"), (View.Settings, "Settings") })
         {
             var active = _view == view;
             line.Add(" ").Add(active ? $"[{name}]" : $" {name} ", active ? Color.Default : Color.Gray, active, () => SwitchTo(view));
@@ -195,7 +195,7 @@ internal sealed partial class Tui
         (string text, Action? click)[] hints = _menu != null ? [("↑↓ choose", null), ("Enter confirm", null), ("Esc cancel", null)]
             : _detail != null ? [("↑↓ scroll", null), ("Enter actions", OpenActions), ("Esc back", OnEscape), ("/ commands", OpenPalette)]
             : _view == View.Help ? [("↑↓ scroll", null), ("Esc back", OnEscape)]
-            : _view == View.Connections ? [("↑↓ select", null), ("Enter actions", OnEnter), ("Tab next view", NextView), ("/ commands", OpenPalette)]
+            : _view == View.Settings ? [("↑↓ select", null), ("Enter actions", OnEnter), ("Tab next view", NextView), ("/ commands", OpenPalette)]
             : [("↑↓ select", null), ("Enter details", OnEnter), ("Tab next view", NextView), ("/ commands", OpenPalette), ("Ctrl+C twice to exit", null)];
 
         var line = new Line(" ");
@@ -242,9 +242,11 @@ internal sealed partial class Tui
                             : IndividualRow(i, search, width))));
                 }
                 break;
-            case View.Connections:
-                _entries = _connections.Select(c => new Entry(c.guid, (width, _) => ConnectionRows(c).Concat(NetworkRow(c)).ToList())).ToList();
-                _entries.Add(new Entry("+add", (_, _) => [new Line(" ").AddMark("+ Add a connection", Color.Green)]));
+            case View.Settings:
+                const string section = " Connections";
+                _entries = _connections.Select((c, index) => new Entry(c.guid, (_, _) =>
+                    ConnectionRows(c).Concat(NetworkRow(c)).Prepend(index == 0 ? new Line(section, Color.Gray, true) : null).OfType<Line>().ToList())).ToList();
+                _entries.Add(new Entry("+add", (_, _) => new[] { _connections.Count == 0 ? new Line(section, Color.Gray, true) : null, new Line(" ").AddMark("+ Add a connection", Color.Green) }.OfType<Line>().ToList()));
                 _entries.Add(new Entry("+refresh", (_, _) => [new Line(" ").AddMark("↻ Refresh the address book now", Color.Green)]));
                 break;
             default:
@@ -281,7 +283,7 @@ internal sealed partial class Tui
         {
             var text = _view == View.Live && _query.Trim() == ""
                 ? "No live sessions with people you know right now."
-                : _query != "" ? "No one matches this search. Type /help for the search syntax." : "Your address book is empty. See /connections.";
+                : _query != "" ? "No one matches this search. Type /help for the search syntax." : "Your address book is empty. Add a connection in /settings.";
             return Text.Wrap(text, width - 4).Select(t => new Line("  " + t, Color.Gray)).Prepend(new Line()).ToList();
         }
 
@@ -732,7 +734,7 @@ internal sealed partial class Tui
             ("↑ ↓ PgUp PgDn", "Select, or scroll"),
             ("Enter", "Show details, then actions"),
             ("Esc", "Go back, clear the search"),
-            ("Tab", "Contacts, Live, Connections"),
+            ("Tab", "Contacts, Live, Settings"),
             ("Ctrl+C twice", "Save and exit"));
 
         Section("Mouse",
