@@ -226,7 +226,7 @@ internal sealed partial class Tui
                 // Watched servers are their own group, always above the sessions.
                 var servers = _book.Servers(_query);
                 _entries = servers.Select((s, index) => new Entry(s.guid, (width, _) => ServerRows(s, index == 0, width))).ToList();
-                _entries.AddRange(_book.Sessions(individuals).Select((s, index) => new Entry(s.guid, (width, _) =>
+                _entries.AddRange(_book.Sessions(individuals, _deprioritized).Select((s, index) => new Entry(s.guid, (width, _) =>
                     index == 0 && servers.Count > 0
                         ? SessionRows(s, width).Prepend(new Line(" Live sessions", Color.Gray, true)).ToList()
                         : SessionRows(s, width))));

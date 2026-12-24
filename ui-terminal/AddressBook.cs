@@ -121,12 +121,14 @@ internal sealed class AddressBook
     }
 
     /// Sessions that have at least one known participant among the given individuals.
-    public List<Session> Sessions(IEnumerable<Individual> individuals)
+    /// Those whose world name contains one of the deprioritized names come last.
+    public List<Session> Sessions(IEnumerable<Individual> individuals, IReadOnlyCollection<string> deprioritized)
     {
         var keys = individuals.SelectMany(i => i.accounts).Select(a => a.Key).ToHashSet();
         return _sessions
             .Where(s => s.participants.Any(p => p.isKnown && keys.Contains(s.qualifiedAppName + "\0" + p.knownAccount?.inAppIdentifier)))
-            .OrderByDescending(s => s.participants.Count(p => p.isKnown))
+            .OrderBy(s => deprioritized.Any(name => (s.inAppVirtualSpaceName ?? "").Contains(name, StringComparison.OrdinalIgnoreCase)))
+            .ThenByDescending(s => s.participants.Count(p => p.isKnown))
             .ThenByDescending(s => s.currentAttendance is > 0 ? s.currentAttendance.Value : s.participants.Count)
             .ThenBy(s => s.sessionCapacity is > 0 ? s.sessionCapacity.Value : s.virtualSpaceDefaultCapacity ?? 0)
             .ToList();

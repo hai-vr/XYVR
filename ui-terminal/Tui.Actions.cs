@@ -172,6 +172,7 @@ internal sealed partial class Tui
 
         if (session != null)
         {
+            items.AddRange(DeprioritizeItems(session));
             items.AddRange(_book.KnownParticipants(session).Select(p => new MenuItem($"Show {Name(p.individual.displayName)}", () => Done(() =>
             {
                 _detail = (false, p.individual.guid);

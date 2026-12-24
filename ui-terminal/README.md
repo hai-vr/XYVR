@@ -32,6 +32,7 @@ Type to search. Type `/` for the commands, and `/help` for the keys and the sear
 |----------------|-----------------------------------------------------|
 | `/live`        | Live sessions                                       |
 | `/contacts`    | The address book                                    |
+| `/deprioritized` | Worlds which come last in the live sessions       |
 | `/connections` | Add accounts, log in and out                        |
 | `/refresh`     | Download contacts and notes from connected accounts |
 | `/actions`     | What can be done with the selection                 |
@@ -49,6 +50,9 @@ Type to search. Type `/` for the commands, and `/help` for the keys and the sear
 
 Live sessions show how crowded they are next to the player count: one `▮` per five people (the last one may stand
 for fewer), green where they include people you know.
+
+Live sessions whose world name contains a deprioritized name come last. Manage the names with `/deprioritized`, or
+from the actions of a session. The list is shared with the graphical version.
 
 While you search, Live also lists every contact which matches, below the live results, as in Contacts.
 

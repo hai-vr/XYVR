@@ -167,6 +167,7 @@ internal sealed partial class Tui
         var individuals = await Task.Run(() => Parse<List<Individual>>(_app.AppBff.GetAllExposedIndividualsOrderedByContact()));
         _book.Load(individuals);
         _book.LoadTags(Parse<List<ImmutableTag>>(await Task.Run(() => _app.AppBff.GetTags())));
+        await LoadDeprioritized();
         await ReloadConnections();
     }
 
