@@ -40,14 +40,12 @@ internal static class Palette
 }
 
 /// Dim pieces are secondary: they stay weaker than their neighbours, also on the selected row.
-internal readonly record struct Span(string Text, Color Color = Color.Default, bool Bold = false, Action? Click = null, bool Dim = false);
+internal readonly record struct Span(string Text, Color Color = Color.Default, bool Bold = false, Action? Click = null, bool Dim = false, bool Mark = false, bool Underline = false, bool KeepColor = false);
 
 /// One row of the screen, made of colored pieces.
 internal sealed class Line
 {
     public readonly List<Span> Spans = [];
-    public bool Selected;
-
     /// What a click anywhere on this row does, unless the piece under the pointer does something else.
     public Action? Click;
 
@@ -63,6 +61,20 @@ internal sealed class Line
     public Line Add(string text, Color color = Color.Default, bool bold = false, Action? click = null)
     {
         if (text.Length > 0) Spans.Add(new Span(text, color, bold, click));
+        return this;
+    }
+
+    /// The piece which names a list entry: it shows that the entry is selected.
+    public Line AddMark(string text, Color color = Color.Default, bool bold = false)
+    {
+        if (text.Length > 0) Spans.Add(new Span(text, color, bold, Mark: true));
+        return this;
+    }
+
+    /// The same for the name of a person, whose color says something about them: it stays when selected.
+    public Line AddNameMark(string text, Color color, bool bold = false)
+    {
+        if (text.Length > 0) Spans.Add(new Span(text, color, bold, Mark: true, KeepColor: true));
         return this;
     }
 
@@ -99,7 +111,7 @@ internal sealed class Line
     /// A copy that is exactly the given number of columns wide.
     public Line Fit(int columns)
     {
-        var result = new Line { Selected = Selected, Click = Click, EntryKey = EntryKey };
+        var result = new Line { Click = Click, EntryKey = EntryKey };
         var left = columns;
         foreach (var span in Spans)
         {
@@ -190,7 +202,7 @@ internal sealed class Screen : IDisposable
         foreach (var span in line.Spans)
         {
             sb.Append(Esc).Append('0');
-            if (line.Selected) sb.Append(";7");
+            if (span.Underline) sb.Append(";4");
             if (span.Bold) sb.Append(";1");
             // Gray is dim enough by itself. Elsewhere, such as in the selection color, the faint attribute does it.
             if (span.Dim && span.Color != Color.Gray) sb.Append(";2");

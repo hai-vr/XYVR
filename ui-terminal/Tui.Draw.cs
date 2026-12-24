@@ -244,8 +244,8 @@ internal sealed partial class Tui
                 break;
             case View.Connections:
                 _entries = _connections.Select(c => new Entry(c.guid, (width, _) => ConnectionRows(c))).ToList();
-                _entries.Add(new Entry("+add", (_, _) => [new Line(" + Add a connection", Color.Green)]));
-                _entries.Add(new Entry("+refresh", (_, _) => [new Line(" ↻ Refresh the address book now", Color.Green)]));
+                _entries.Add(new Entry("+add", (_, _) => [new Line(" ").AddMark("+ Add a connection", Color.Green)]));
+                _entries.Add(new Entry("+refresh", (_, _) => [new Line(" ").AddMark("↻ Refresh the address book now", Color.Green)]));
                 break;
             default:
                 _entries = [];
@@ -311,9 +311,7 @@ internal sealed partial class Tui
         {
             var row = list[i].Fit(listWidth);
             var combined = new Line { EntryKey = row.EntryKey };
-            // The highlight of the selected row must not spill into the side panel.
-            var spans = row.Spread();
-            combined.Spans.AddRange(row.Selected ? spans.Select(s => s with { Color = Color.Magenta, Bold = !s.Dim }) : spans);
+            combined.Spans.AddRange(row.Spread());
             combined.Add(" │ ", Color.Gray);
             if (i < side.Count) combined.Spans.AddRange(side[i].Spread());
             list[i] = combined;
@@ -324,6 +322,26 @@ internal sealed partial class Tui
 
     private static void Button(Line line, string label, Action click) => line.Add(label, Color.Cyan, false, click).Add("   ");
 
+    /// Columns on the left of the list, where the pointer of the selected entry goes.
+    private const int GutterWidth = 2;
+
+    /// Shows that an entry is selected: a pointer in front of its name, which is underlined, and the whole entry in bold.
+    private static void ShowSelection(List<Line> entry)
+    {
+        var named = Math.Max(0, entry.FindIndex(line => line.Spans.Any(span => span.Mark)));
+        for (var i = 0; i < entry.Count; i++)
+        {
+            var spans = entry[i].Spans;
+            for (var j = 0; j < spans.Count; j++)
+            {
+                var span = spans[j];
+                spans[j] = span with { Color = span.Mark && !span.KeepColor ? Color.Magenta : span.Color, Bold = !span.Dim, Underline = span.Mark };
+            }
+
+            if (i == named) spans[0] = spans[0] with { Text = "❯ ", Color = Color.Magenta };
+        }
+    }
+
     private List<Line> List(int width, int height)
     {
         var cache = new Dictionary<int, List<Line>>();
@@ -332,7 +350,7 @@ internal sealed partial class Tui
         List<Line> Rows(int i)
         {
             if (cache.TryGetValue(i, out var rows)) return rows;
-            return cache[i] = _entries[i].Render(width, i == selected);
+            return cache[i] = _entries[i].Render(width - GutterWidth, i == selected);
         }
 
         if (_wheeled)
@@ -373,14 +391,16 @@ internal sealed partial class Tui
         for (var i = first; i < _entries.Count && lines.Count < height; i++)
         {
             var key = _entries[i].Key;
-            foreach (var line in Rows(i))
+            var entry = Rows(i).Select(line =>
             {
-                var fitted = line.Fit(width);
-                fitted.Selected = i == selected;
+                var fitted = line.Fit(width - GutterWidth);
+                fitted.Spans.Insert(0, new Span(new string(' ', GutterWidth)));
                 fitted.EntryKey = key;
                 fitted.Click = () => ClickEntry(key);
-                lines.Add(fitted);
-            }
+                return fitted;
+            }).ToList();
+            if (i == selected) ShowSelection(entry);
+            lines.AddRange(entry);
         }
 
         return lines;
@@ -450,7 +470,7 @@ internal sealed partial class Tui
 
         var nameWidth = Math.Clamp(width / 3, 14, 32);
         var name = Text.Truncate(Name(individual.displayName), nameWidth);
-        line.Add(name, NameColor(individual, individual.isAnyContact ? Color.Default : Color.Gray), true).Add(new string(' ', nameWidth - Text.Width(name) + 1));
+        line.AddNameMark(name, NameColor(individual, individual.isAnyContact ? Color.Default : Color.Gray), true).Add(new string(' ', nameWidth - Text.Width(name) + 1));
 
         foreach (var app in individual.accounts.Select(a => a.namedApp).Distinct().Take(width >= 60 ? 4 : 1))
         {
@@ -493,7 +513,7 @@ internal sealed partial class Tui
         var room = Math.Max(10, width - 31 - CrowdSize(session));
         main = Text.Truncate(main, room);
         var title = new Line(" ").Add(Apps.Short(session), Apps.ColorOf(session)).Add(" ")
-            .Add(main, Color.Default, true)
+            .AddMark(main, Color.Default, true)
             .AddDim(Text.Truncate(instance, room - Text.Width(main)))
             .Add($"  {Capacity(session)}", Color.Cyan);
         AddCrowd(title, session);
@@ -530,7 +550,7 @@ internal sealed partial class Tui
     {
         var (symbol, color) = Apps.StatusSymbol(account.onlineStatus, false);
         var line = new Line(" ").Add(symbol, color).Add(" ")
-            .Add(Text.Truncate(Name(account.inAppDisplayName), Math.Max(10, width / 2)), NameColor(individual, individual.isAnyContact ? Color.Default : Color.Gray))
+            .AddNameMark(Text.Truncate(Name(account.inAppDisplayName), Math.Max(10, width / 2)), NameColor(individual, individual.isAnyContact ? Color.Default : Color.Gray))
             .Add(" ").Add(Apps.Short(account.namedApp), Apps.ColorOf(account.namedApp))
             .Add("  " + Apps.StatusText(account.onlineStatus, false), color);
         if (account.customStatus is { Length: > 0 } custom) line.Add("  “" + Name(custom) + "”", Color.Gray);
@@ -545,7 +565,7 @@ internal sealed partial class Tui
         {
             var hasPath = connection.serverFile != "";
             var title = new Line(" ").Add("● ", !hasPath ? Color.Gray : connection.serverFileProblem == null ? Color.Green : Color.Yellow)
-                .Add(app, Apps.ColorOf(app), true)
+                .AddMark(app, Apps.ColorOf(app), true)
                 .Add(!hasPath ? "  no file yet" : "  " + string.Join(", ", connection.serverFileApps.Select(Text.Clean)), Color.Gray);
             var lines = new List<Line> { title };
             if (!hasPath) return lines;
@@ -562,13 +582,14 @@ internal sealed partial class Tui
         if (connection.IsServerViewer)
         {
             var header = new Line(" ").Add("● ", connection.servers.Count > 0 ? Color.Green : Color.Gray)
-                .Add(app, Apps.ColorOf(app), true)
+                .AddMark(app, Apps.ColorOf(app), true)
                 .Add(connection.servers.Count == 0 ? "  no servers yet" : $"  watching {connection.servers.Count}", Color.Gray);
             return connection.servers.Select(address => new Line("     " + World(address), Color.Gray)).Prepend(header).ToList();
         }
 
         var line = new Line(" ").Add(connection.isLoggedIn ? "● " : "○ ", connection.isLoggedIn ? Color.Green : Color.Gray)
-            .Add(app.PadRight(12), Apps.ColorOf(app), true)
+            .AddMark(app, Apps.ColorOf(app), true)
+            .Add(new string(' ', Math.Max(0, 12 - app.Length)))
             .Add(Name(connection.account?.inAppDisplayName) is { Length: > 0 } name ? name : "(never logged in)")
             .Add(connection.isLoggedIn ? "  logged in" : "  not logged in", Color.Gray);
         return [line];
