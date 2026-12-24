@@ -50,6 +50,8 @@ Type to search. Type `/` for the commands, and `/help` for the keys and the sear
 Live sessions show how crowded they are next to the player count: one `▮` per five people (the last one may stand
 for fewer), green where they include people you know.
 
+While you search, Live also lists every contact which matches, below the live results, as in Contacts.
+
 ### Watching Basis servers
 
 In Connections, add "Basis servers", then give it server addresses (`host` or `host:port`). Their actions add or

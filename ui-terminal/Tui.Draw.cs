@@ -232,6 +232,15 @@ internal sealed partial class Tui
                         : SessionRows(s, width))));
                 var elsewhere = AddressBook.OnlineElsewhere(individuals);
                 _entries.AddRange(elsewhere.Select((it, index) => new Entry($"@{it.individual.guid}\n{it.account.Key}", (width, _) => ElsewhereRows(it.individual, it.account, index == 0, width))));
+                // A search also looks for people who are offline: the whole list of contacts which match comes after.
+                // Their keys start with @ like other entries which are about a person rather than a session.
+                if (_query.Trim() != "")
+                {
+                    _entries.AddRange(individuals.Select((i, index) => new Entry($"@{i.guid}", (width, _) =>
+                        index == 0
+                            ? IndividualRow(i, search, width).Prepend(new Line(" Contacts", Color.Gray, true)).ToList()
+                            : IndividualRow(i, search, width))));
+                }
                 break;
             case View.Connections:
                 _entries = _connections.Select(c => new Entry(c.guid, (width, _) => ConnectionRows(c))).ToList();
@@ -270,7 +279,7 @@ internal sealed partial class Tui
 
         if (_entries.Count == 0)
         {
-            var text = _view == View.Live
+            var text = _view == View.Live && _query.Trim() == ""
                 ? "No live sessions with people you know right now."
                 : _query != "" ? "No one matches this search. Type /help for the search syntax." : "Your address book is empty. See /connections.";
             return Text.Wrap(text, width - 4).Select(t => new Line("  " + t, Color.Gray)).Prepend(new Line()).ToList();
