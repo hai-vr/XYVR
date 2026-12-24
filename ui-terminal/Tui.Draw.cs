@@ -512,14 +512,23 @@ internal sealed partial class Tui
     private List<Line> SessionRows(Session session, int width)
     {
         var (main, instance) = WorldNameParts(session);
-        var room = Math.Max(10, width - 31 - CrowdSize(session));
+        var access = Apps.AccessLevel(session);
+        // The player counts line up on their slash. In wide windows, long names may push them out of place rather than be cut.
+        const int widestColumn = 48;
+        var column = Math.Clamp(width - 35, 10, widestColumn);
+        var room = Math.Max(10, width - 17 - CrowdSize(session) - Text.Width(access));
+        if (column < widestColumn) room = Math.Min(room, column);
         main = Text.Truncate(main, room);
+        instance = Text.Truncate(instance, room - Text.Width(main));
+        var padding = Math.Max(0, Math.Min(column, room) - Text.Width(main) - Text.Width(instance));
+        var count = Capacity(session).Split('/');
         var title = new Line(" ").Add(Apps.Short(session), Apps.ColorOf(session)).Add(" ")
             .AddMark(main, Color.Default, true)
-            .AddDim(Text.Truncate(instance, room - Text.Width(main)))
-            .Add($"  {Capacity(session)}", Color.Cyan);
+            .AddDim(instance)
+            .Add(new string(' ', padding))
+            .Add($"  {count[0],3}/{count[1],-3}", Color.Cyan);
         AddCrowd(title, session);
-        title.Add($"  {Apps.AccessLevel(session)}", Color.Gray);
+        title.Add($"  {access}", Color.Gray);
 
         var rows = new List<Line> { title };
         var line = new Line("     ");
