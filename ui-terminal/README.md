@@ -40,6 +40,7 @@ Type to search. Type `/` for the commands, and `/help` for the keys and the sear
 | `/join`        | Join the session of the selection                   |
 | `/merge`       | Merge two people                                    |
 | `/split`       | Separate the accounts of a person                   |
+| `/tags`        | Tags of a person, which can color their name        |
 | `/noncontacts` | Show or hide non-contacts with notes                |
 | `/mouse`       | Turn the mouse off or back on                       |
 | `/censor`      | Hide people and worlds, to share the screen         |

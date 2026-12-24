@@ -56,9 +56,21 @@ export interface FrontIndividual {
     customName?: string;
     note?: string;
     hasProfileIllustration: boolean;
+    tags: string[];
 
     onlineStatus?: OnlineStatusType;
     customStatus?: string;
+}
+
+export interface FrontTag {
+    guid: string;
+    name: string;
+    color?: string | null;
+}
+
+export interface FrontTagResult {
+    problem: 'None' | 'EmptyName' | 'NameTaken' | 'BadColor' | 'NotFound';
+    tag?: FrontTag | null;
 }
 
 export interface FrontCallerAccount {

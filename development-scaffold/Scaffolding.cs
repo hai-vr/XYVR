@@ -20,6 +20,7 @@ public static class Scaffolding
     private static class ScaffoldingFileNames
     {
         internal const string IndividualsJsonFileName = "individuals.json";
+        internal const string TagsJsonFileName = "tags.json";
         internal const string ConnectorsJsonFileName = "connectors.json";
         internal const string CredentialsJsonFileName = ".DO_NOT_SHARE__session-cookies.encrypted";
         internal const string ResponseCollectionFileName = "response-collection.jsonl";
@@ -35,6 +36,7 @@ public static class Scaffolding
     internal const string PreferencesTableName = "data_preferences";
     
     public static string LockfileFilePath => Path.Combine(SavePath(), "XYVRLockfile");
+    private static string TagsJsonFilePath => Path.Combine(SavePath(), ScaffoldingFileNames.TagsJsonFileName);
     private static string IndividualsJsonFilePath => Path.Combine(SavePath(), ScaffoldingFileNames.IndividualsJsonFileName);
     private static string ConnectorsJsonFilePath => Path.Combine(SavePath(), ScaffoldingFileNames.ConnectorsJsonFileName);
     private static string CredentialsJsonFilePath => Path.Combine(SavePath(), ScaffoldingFileNames.CredentialsJsonFileName);
@@ -119,6 +121,8 @@ public static class Scaffolding
     public static async Task<ImmutableIndividual[]> OpenRepository() => await OpenIfExists<ImmutableIndividual[]>(IndividualsJsonFilePath, IndividualsTableName, () => []);
     public static async Task SaveRepository(IndividualRepository repository) => await SaveTo(repository.Individuals, IndividualsJsonFilePath, IndividualsTableName);
     
+    public static async Task<ImmutableTag[]> OpenTags() => await OpenIfExists<ImmutableTag[]>(TagsJsonFilePath, null, () => []);
+    public static async Task SaveTags(TagRepository tags) => await SaveTo(tags.Tags, TagsJsonFilePath, null);
     public static async Task<Connector[]> OpenConnectors() => await OpenIfExists<Connector[]>(ConnectorsJsonFilePath, null, () => []);
     public static async Task SaveConnectors(ConnectorManagement management) => await SaveTo(management.Connectors, ConnectorsJsonFilePath, null);
     

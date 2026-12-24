@@ -14,6 +14,7 @@ internal sealed record Individual
     public bool isExposed { get; init; }
     public string? customName { get; init; }
     public string? onlineStatus { get; init; }
+    public List<string> tags { get; init; } = [];
 }
 
 internal sealed record Account

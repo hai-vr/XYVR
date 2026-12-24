@@ -1,0 +1,63 @@
+.tag-editor {
+    text-align: left;
+    margin-top: 0.5rem;
+    padding: 0.75rem 1rem;
+    /* The modal has no background of its own: match the card above. */
+    background: var(--bg-secondary);
+}
+
+.tag-editor h4 {
+    margin: 0 0 0.5rem;
+}
+
+.tag-row {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.4rem;
+}
+
+.tag-row input[type="color"] {
+    width: 2.2rem;
+    height: 1.9rem;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    flex: none;
+}
+
+/* A tag without color is shown with a faded picker. */
+.tag-row input[type="color"].tag-no-color {
+    opacity: 0.25;
+}
+
+.tag-row .tag-name {
+    flex: 1;
+    min-width: 0;
+    padding: 0.35rem 0.5rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    background: var(--bg-primary);
+    border: 1px solid var(--text-secondary, #888);
+    border-radius: 4px;
+}
+
+.tag-row button:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
+.tag-delete-confirm {
+    color: #e5484d;
+}
+
+.tag-problem {
+    color: #e5484d;
+    margin: 0;
+}
+
+.tag-row button:not(.icon-button), .tag-row select {
+    flex: none;
+    padding: 0.35rem 0.6rem;
+}

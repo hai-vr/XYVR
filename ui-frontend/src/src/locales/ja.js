@@ -157,5 +157,22 @@
     "connectors.serverFile.description": "別のプログラムがこのファイルにサーバーを書き込めます。ファイルが変更されるたびに読み込み直します。", // Generated
     "connectors.serverFile.problem": "ファイルに問題があります:", // Generated
     "connectors.addServerFile.label": "サーバーファイルを追加", // Generated
-    "connectors.addServerFile.title": "他のプラットフォーム向けに、ファイルからサーバーを読み込む接続を作成", // Generated
+    "connectors.addServerFile.title": "他のプラットフォーム向けに、ファイルからサーバーを読み込む接続を作成", // Generated,
+    // Tags
+    "tags.title": "タグ", // Generated
+    "tags.name.title": "タグ名", // Generated
+    "tags.color.title": "タグの色", // Generated
+    "tags.removeColor.title": "色を削除", // Generated
+    "tags.moveUp.title": "上へ移動", // Generated
+    "tags.moveDown.title": "下へ移動", // Generated
+    "tags.unassign.label": "外す", // Generated
+    "tags.delete.title": "このタグを全員から削除", // Generated
+    "tags.delete.confirm": "全員から削除しますか？", // Generated
+    "tags.add.label": "既存のタグを追加…", // Generated
+    "tags.new.placeholder": "新しいタグ名", // Generated
+    "tags.create.label": "作成して追加", // Generated
+    "tags.problem.EmptyName": "タグには名前が必要です。", // Generated
+    "tags.problem.NameTaken": "同じ名前のタグがすでにあります。", // Generated
+    "tags.problem.BadColor": "色の指定が正しくありません。", // Generated
+    "tags.problem.NotFound": "このタグはもう存在しません。", // Generated
 }

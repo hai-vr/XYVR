@@ -31,12 +31,14 @@ public record ImmutableIndividual
     // This field is up to the app users' judgement
     public string? customName { get; init; }
     public ImmutableNote note { get; init; } = new();
+    /// The GUIDs of the tags of this individual, in the order chosen by the user.
+    public ImmutableArray<string> tags { get; init; } = ImmutableArray<string>.Empty;
 
     public virtual bool Equals(ImmutableIndividual? other)
     {
         if (other is null) return false;
         if (ReferenceEquals(this, other)) return true;
-        return guid == other.guid && accounts.SequenceEqual(other.accounts) && displayName == other.displayName && isAnyContact == other.isAnyContact && isExposed == other.isExposed && customName == other.customName && note.Equals(other.note);
+        return guid == other.guid && accounts.SequenceEqual(other.accounts) && displayName == other.displayName && isAnyContact == other.isAnyContact && isExposed == other.isExposed && customName == other.customName && note.Equals(other.note) && tags.SequenceEqual(other.tags);
     }
 
     public override int GetHashCode()
@@ -50,6 +52,7 @@ public record ImmutableIndividual
             hashCode = (hashCode * 397) ^ isExposed.GetHashCode();
             hashCode = (hashCode * 397) ^ (customName != null ? customName.GetHashCode() : 0);
             hashCode = (hashCode * 397) ^ note.GetHashCode();
+            hashCode = (hashCode * 397) ^ XYVRSequenceHash.HashCodeOf(tags);
             return hashCode;
         }
     }

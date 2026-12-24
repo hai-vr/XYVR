@@ -441,7 +441,7 @@ internal sealed partial class Tui
 
         var nameWidth = Math.Clamp(width / 3, 14, 32);
         var name = Text.Truncate(Name(individual.displayName), nameWidth);
-        line.Add(name, individual.isAnyContact ? Color.Default : Color.Gray, true).Add(new string(' ', nameWidth - Text.Width(name) + 1));
+        line.Add(name, NameColor(individual, individual.isAnyContact ? Color.Default : Color.Gray), true).Add(new string(' ', nameWidth - Text.Width(name) + 1));
 
         foreach (var app in individual.accounts.Select(a => a.namedApp).Distinct().Take(width >= 60 ? 4 : 1))
         {
@@ -502,7 +502,7 @@ internal sealed partial class Tui
                 line = new Line("     ");
             }
 
-            line.Add(symbol, color).Add(" " + name + "  ", individual.isAnyContact ? Color.Default : Color.Gray);
+            line.Add(symbol, color).Add(" " + name + "  ", NameColor(individual, individual.isAnyContact ? Color.Default : Color.Gray));
         }
 
         if (line.Width > 5) rows.Add(line);
@@ -521,7 +521,7 @@ internal sealed partial class Tui
     {
         var (symbol, color) = Apps.StatusSymbol(account.onlineStatus, false);
         var line = new Line(" ").Add(symbol, color).Add(" ")
-            .Add(Text.Truncate(Name(account.inAppDisplayName), Math.Max(10, width / 2)), individual.isAnyContact ? Color.Default : Color.Gray)
+            .Add(Text.Truncate(Name(account.inAppDisplayName), Math.Max(10, width / 2)), NameColor(individual, individual.isAnyContact ? Color.Default : Color.Gray))
             .Add(" ").Add(Apps.Short(account.namedApp), Apps.ColorOf(account.namedApp))
             .Add("  " + Apps.StatusText(account.onlineStatus, false), color);
         if (account.customStatus is { Length: > 0 } custom) line.Add("  “" + Name(custom) + "”", Color.Gray);
@@ -585,7 +585,9 @@ internal sealed partial class Tui
     private List<Line> IndividualDetail(Individual individual, int width)
     {
         var lines = new List<Line>();
-        AddWrapped(lines, Name(individual.displayName), width, bold: true);
+        AddWrapped(lines, Name(individual.displayName), width, NameColor(individual, Color.Default), bold: true);
+        var tagNames = TagsOf(individual.guid);
+        if (tagNames.Count > 0) AddWrapped(lines, "Tags: " + string.Join(", ", tagNames.Select(tag => Name(tag.name))), width, Color.Gray);
         if (!string.IsNullOrWhiteSpace(individual.customName)) AddWrapped(lines, Name(individual.customName), width, Color.Gray);
         if (!individual.isAnyContact) lines.Add(new Line("Not a contact", Color.Gray));
         if (!string.IsNullOrWhiteSpace(individual.note)) AddWrapped(lines, "✎ " + Prose(individual.note), width, Color.Yellow);
@@ -594,7 +596,7 @@ internal sealed partial class Tui
         {
             lines.Add(new Line());
             var header = new Line(Apps.Short(account.namedApp), Apps.ColorOf(account.namedApp), true)
-                .Add(" " + Name(account.inAppDisplayName), Color.Default, true)
+                .Add(" " + Name(account.inAppDisplayName), NameColor(individual, Color.Default), true)
                 .Add(account.isTechnical ? "  (bot)" : "", Color.Gray);
             if (Apps.ProfileLink(account) is { } profile) header.Add("  ↗ profile", Color.Blue, false, () => Open(profile));
             lines.Add(header);
@@ -649,7 +651,7 @@ internal sealed partial class Tui
         foreach (var (individual, account) in _book.KnownParticipants(session))
         {
             var (symbol, color) = Apps.StatusSymbol(account.onlineStatus, true);
-            var line = new Line(symbol, color).Add(" " + Name(account.inAppDisplayName), Color.Default, true);
+            var line = new Line(symbol, color).Add(" " + Name(account.inAppDisplayName), NameColor(individual, Color.Default), true);
             if (session.participants.Any(p => p.isHost && p.knownAccount?.inAppIdentifier == account.inAppIdentifier)) line.Add("  host", Color.Magenta);
             if (!string.IsNullOrWhiteSpace(individual.note)) line.Add("  ✎ " + Name(individual.note), Color.Yellow);
             line.Click = () => ShowDetail((false, individual.guid));

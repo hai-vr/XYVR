@@ -315,7 +315,9 @@ public class IndividualRepository
                 {
                     status = toDesolidarize.note.status,
                     text = toDesolidarize.note.text
-                }
+                },
+                tags = toDesolidarize.tags,
+                isExposed = newInd.isExposed || toDesolidarize.tags.Length > 0
             };
             
             _individualRefs[newIndIndex].value = newIndividual;
@@ -457,7 +459,8 @@ public class IndividualRepository
             isAnyContact = existingIndividual.accounts.Any(account => account.IsAnyCallerContact()),
             isExposed = existingIndividual.isAnyContact
                         || existingIndividual.note.status == NoteState.Exists
-                        || existingIndividual.accounts.Any(account => account.HasAnyCallerNote()),
+                        || existingIndividual.accounts.Any(account => account.HasAnyCallerNote())
+                        || existingIndividual.tags.Length > 0,
             displayName = existingIndividual.accounts.First().inAppDisplayName
         };
     }
@@ -565,7 +568,9 @@ public class IndividualRepository
                 : toAugment.note,
             isExposed = isAnyContact
                         || toAugment.note.status == NoteState.Exists
-                        || toAugment.accounts.Any(account => account.HasAnyCallerNote()),
+                        || toAugment.accounts.Any(account => account.HasAnyCallerNote())
+                        || toAugment.tags.Length > 0 || toDestroy.tags.Length > 0,
+            tags = [..toAugment.tags.Concat(toDestroy.tags).Distinct()],
             customName = toAugment.customName == null && toDestroy.customName != null
                 ? toDestroy.customName
                 : toAugment.customName
@@ -581,6 +586,21 @@ public class IndividualRepository
         
         _individualRefs.RemoveAt(indexToDestroy);
     }
+
+    /// Replaces the tags of an individual, keeping the order given.
+    public ImmutableIndividual SetTags(string individualGuid, IEnumerable<string> tagGuids)
+    {
+        var individualRef = _individualRefs.First(individual => individual.guid == individualGuid);
+        individualRef.value = ModifyIndividualBasedOnAccounts(individualRef.value with { tags = [..tagGuids.Distinct()] });
+        return individualRef.value;
+    }
+
+    /// Returns the individuals that had this tag.
+    public List<ImmutableIndividual> RemoveTagFromEveryone(string tagGuid) => _individualRefs
+        .Where(individual => individual.value.tags.Contains(tagGuid))
+        .ToList()
+        .Select(individual => SetTags(individual.guid, individual.value.tags.Where(tag => tag != tagGuid)))
+        .ToList();
 
     public ImmutableIndividual GetIndividualByAccount(ImmutableAccountIdentification accountIdentification)
     {

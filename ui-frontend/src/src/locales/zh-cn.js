@@ -157,5 +157,22 @@ export default {
     "connectors.serverFile.description": "其他程序可以将服务器写入此文件。文件每次更改后都会重新读取。", // Generated
     "connectors.serverFile.problem": "文件有问题：", // Generated
     "connectors.addServerFile.label": "添加服务器文件", // Generated
-    "connectors.addServerFile.title": "创建连接，从文件读取其他平台的服务器", // Generated
+    "connectors.addServerFile.title": "创建连接，从文件读取其他平台的服务器", // Generated,
+    // Tags
+    "tags.title": "标签", // Generated
+    "tags.name.title": "标签名称", // Generated
+    "tags.color.title": "标签颜色", // Generated
+    "tags.removeColor.title": "移除颜色", // Generated
+    "tags.moveUp.title": "上移", // Generated
+    "tags.moveDown.title": "下移", // Generated
+    "tags.unassign.label": "移除", // Generated
+    "tags.delete.title": "为所有人删除此标签", // Generated
+    "tags.delete.confirm": "确定为所有人删除？", // Generated
+    "tags.add.label": "添加已有标签…", // Generated
+    "tags.new.placeholder": "新标签名称", // Generated
+    "tags.create.label": "创建并添加", // Generated
+    "tags.problem.EmptyName": "标签需要名称。", // Generated
+    "tags.problem.NameTaken": "已有同名标签。", // Generated
+    "tags.problem.BadColor": "这不是有效的颜色。", // Generated
+    "tags.problem.NotFound": "此标签已不存在。", // Generated
 }

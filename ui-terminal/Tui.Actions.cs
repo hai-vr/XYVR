@@ -181,6 +181,7 @@ internal sealed partial class Tui
 
         if (individual != null)
         {
+            items.Add(new MenuItem("Tags…", () => Done(() => OpenTags(individual.guid))));
             items.Add(new MenuItem("Merge with another person…", () => Done(StartMerge)));
             if (individual.accounts.Count > 1) items.Add(new MenuItem("Separate accounts…", () => Done(Split)));
             items.AddRange(individual.accounts.Select(a => new MenuItem($"Copy {a.namedApp} identifier of {Name(a.inAppDisplayName)}", () => Done(() => Copy(a.inAppIdentifier)))));

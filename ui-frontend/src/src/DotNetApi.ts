@@ -37,6 +37,12 @@
     
     async appApiAssignProfileIllustration(data: string): Promise<string> { return this.dispatch('appApi', 'AssignProfileIllustration', [data]); }
 
+    async appApiGetTags(): Promise<string> { return this.dispatch('appApi', 'GetTags'); }
+    async appApiCreateTag(name: string, color: string): Promise<string> { return this.dispatch('appApi', 'CreateTag', [name, color]); }
+    async appApiUpdateTag(guid: string, name: string, color: string): Promise<string> { return this.dispatch('appApi', 'UpdateTag', [guid, name, color]); }
+    async appApiDeleteTag(guid: string): Promise<string> { return this.dispatch('appApi', 'DeleteTag', [guid]); }
+    async appApiSetIndividualTags(individualGuid: string, tagGuidsJson: string): Promise<string> { return this.dispatch('appApi', 'SetIndividualTags', [individualGuid, tagGuidsJson]); }
+
     async liveApiGetAllExistingLiveSessionData(): Promise<string> { return this.dispatch('liveApi', 'GetAllExistingLiveSessionData'); }
     async liveApiJoinServer(sessionGuid: string): Promise<string> { return this.dispatch('liveApi', 'JoinServer', [sessionGuid]); }
     async liveApiMakeGameClientJoinOrSelfInvite(appName: string, inAppIdentifier: string, sessionId: string): Promise<string> { return this.dispatch('liveApi', 'MakeGameClientJoinOrSelfInvite', [appName, inAppIdentifier, sessionId]); }

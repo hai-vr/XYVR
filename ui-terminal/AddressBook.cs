@@ -1,3 +1,5 @@
+using XYVR.Core;
+
 namespace XYVR.UI.Terminal;
 
 /// What the interface knows about people and sessions. Only touched from the interface thread.
@@ -10,6 +12,12 @@ internal sealed class AddressBook
     private readonly Dictionary<string, int> _sessionByGuid = new();
 
     public IReadOnlyList<Individual> Individuals => _individuals;
+
+    public IReadOnlyList<ImmutableTag> Tags { get; private set; } = [];
+
+    public void LoadTags(List<ImmutableTag> tags) => Tags = tags;
+
+    public ImmutableTag? GetTag(string guid) => Tags.FirstOrDefault(tag => tag.guid == guid);
 
     public void Load(List<Individual> individuals)
     {

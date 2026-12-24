@@ -12,6 +12,7 @@ public static class XYVRGuids
     public static string ForRequest() => InternalNewGuid();
     public static string ForTrail() => InternalNewGuid();
     public static string ForProfileIllustrationFileName() => InternalNewGuid();
+    public static string ForTag() => InternalNewGuid();
     
     public static string ForResoniteMachineId() => InternalNewGuid();
 

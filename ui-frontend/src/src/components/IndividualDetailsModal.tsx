@@ -3,6 +3,7 @@ import {_D} from '../haiUtils';
 import type {FrontIndividual} from "../types/CoreTypes.ts";
 import type {DebugFlags} from "../types/DebugFlags.ts";
 import Individual from "./Individual.tsx";
+import TagEditor from "./TagEditor.tsx";
 import {useState, useCallback} from 'react';
 import {DotNetApi} from "../DotNetApi.ts";
 
@@ -105,6 +106,7 @@ function IndividualDetailsModal({isOpen, onClose, individual, debugMode}: Indivi
                     debugMode={debugMode}
                     showCopyToClipboard={true}
                 />
+                <TagEditor individual={individual} debugMode={debugMode}/>
                 {isDragOver && (
                     <div className="drag-overlay">
                         <div className="drag-overlay-message">

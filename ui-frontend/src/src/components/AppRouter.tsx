@@ -4,6 +4,7 @@ import AddressBookPage from '../pages/AddressBookPage.tsx'
 import SettingsPage from '../pages/SettingsPage.tsx'
 import AcknowledgementsPage from '../pages/AcknowledgementsPage.tsx'
 import './AppRouter.css'
+import {TagsProvider} from "./Tags.tsx";
 import {Toaster} from "react-hot-toast";
 import type {ReactAppPreferences} from "../types/APITypes.ts";
 import {type DebugFlags, DemonstrationMode} from "../types/DebugFlags.ts";
@@ -147,6 +148,7 @@ const AppRouter = ({ appVersion }: { appVersion: string }) => {
     }, [])
 
     return (
+        <TagsProvider>
         <Router>
             <div className="app-container">
                 <main className="page-content">
@@ -189,6 +191,7 @@ const AppRouter = ({ appVersion }: { appVersion: string }) => {
                 />
             </div>
         </Router>
+        </TagsProvider>
     )
 }
 

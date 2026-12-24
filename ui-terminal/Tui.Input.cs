@@ -16,6 +16,7 @@ internal sealed partial class Tui
         new("/join", "Join the session of the selection", JoinSelection),
         new("/merge", "Merge the selected person with another one", StartMerge),
         new("/split", "Separate the accounts of the selected person", Split),
+        new("/tags", "Tags of the selected person", OpenTagsOfSelection),
         new("/noncontacts", _contactsOnly ? "Include non-contacts with notes (now hidden)" : "Hide non-contacts with notes (now shown)", () =>
         {
             _contactsOnly = !_contactsOnly;

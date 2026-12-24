@@ -10,6 +10,7 @@ import {DotNetApi} from "../DotNetApi.ts";
 import { useTranslation } from "react-i18next";
 import IndividualDetailsModal from "./IndividualDetailsModal.tsx";
 import clsx from "clsx";
+import {useTags} from "./Tags.tsx";
 
 interface IndividualProps {
     individual: FrontIndividual;
@@ -48,6 +49,7 @@ function Individual({
                     }: IndividualProps) {
     const dotNetApi = new DotNetApi();
     const { t } = useTranslation();
+    const { nameColorOf } = useTags();
 
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const [filteredAccounts, setFilteredAccounts] = useState<FrontAccount[]>([]);
@@ -173,7 +175,8 @@ function Individual({
                     {!compactMode && (<>
                         <div style={{position: 'relative', width: "calc(100% - 150px)", top: 0, right: 0}}>
                             <div className="individual-header">
-                                <h3 className={clsx('individual-name', fusionAccounts && 'modal-pointer')} onClick={fusionAccounts && handleNameClick}>
+                                <h3 className={clsx('individual-name', fusionAccounts && 'modal-pointer')} onClick={fusionAccounts && handleNameClick}
+                                    style={{color: nameColorOf(individual)}}>
                                     {_D(individual.displayName, debugMode)}
                                 </h3>
                                 {/*{individual.isAnyContact && (*/}
@@ -278,6 +281,7 @@ function Individual({
                             {filteredAccounts.map((account) => (
                                 <Account key={account.guid}
                                          account={account}
+                                         owner={individual}
                                          showAlias={showAlias}
                                          showNotes={showNotes}
                                          debugMode={debugMode}
@@ -301,7 +305,7 @@ function Individual({
                     <div className="vrchat-bios-container">
                         {vrcBios.map((account, bioIndex) => (
                             <div key={bioIndex} className="vrchat-bio-item">
-                                {vrcBios.length >= 2 && <Account account={account} imposter={false} showAlias={false} showNotes={false} debugMode={debugMode} isSessionView={true} resoniteShowSubSessions={false} />}
+                                {vrcBios.length >= 2 && <Account account={account} owner={individual} imposter={false} showAlias={false} showNotes={false} debugMode={debugMode} isSessionView={true} resoniteShowSubSessions={false} />}
                                 {account.specifics.bio.split('\n').map((line: string, lineIndex: number) => (
                                     <span key={lineIndex}>
                                         {_D(line, debugMode)}

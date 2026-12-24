@@ -774,7 +774,7 @@ function AddressBookPage({ isDark,
             {modalIndividual && <IndividualDetailsModal
                 isOpen={true}
                 onClose={() => setModalIndividual(undefined)}
-                individual={modalIndividual}
+                individual={individuals.find(it => it.guid === modalIndividual.guid) ?? modalIndividual}
                 debugMode={debugMode}
             />}
         </>

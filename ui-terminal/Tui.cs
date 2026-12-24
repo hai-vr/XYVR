@@ -166,6 +166,7 @@ internal sealed partial class Tui
     {
         var individuals = await Task.Run(() => Parse<List<Individual>>(_app.AppBff.GetAllExposedIndividualsOrderedByContact()));
         _book.Load(individuals);
+        _book.LoadTags(Parse<List<ImmutableTag>>(await Task.Run(() => _app.AppBff.GetTags())));
         await ReloadConnections();
     }
 
@@ -187,6 +188,9 @@ internal sealed partial class Tui
             {
                 case "individualUpdated" when token != null:
                     _book.Apply(token.ToObject<Individual>()!);
+                    break;
+                case "tagsUpdated" when token != null:
+                    _book.LoadTags(token.ToObject<List<ImmutableTag>>()!);
                     break;
                 case "liveUpdateMerged" when token != null:
                     _book.Apply(token.ToObject<LiveUpdate>()!);

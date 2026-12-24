@@ -16,6 +16,7 @@ internal record FrontIndividual
     public bool isExposed { get; init; }
     public string? customName { get; init; }
     public bool hasProfileIllustration { get; init; }
+    public ImmutableArray<string> tags { get; init; } = ImmutableArray<string>.Empty;
 
     public OnlineStatus? onlineStatus { get; init; }
     public string? customStatus { get; init; }
@@ -47,6 +48,7 @@ internal record FrontIndividual
             isExposed = individual.isExposed,
             customName = individual.customName,
             hasProfileIllustration = profileIllustrations.HasIllustration(individual.guid),
+            tags = individual.tags,
             
             onlineStatus = nonNullStatus.Count > 0 ? nonNullStatus.FirstOrDefault(it => it != OnlineStatus.Offline, OnlineStatus.Offline) : null,
         };

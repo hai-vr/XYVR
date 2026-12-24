@@ -14,6 +14,7 @@ public class AppLifecycle
     public LiveBFF LiveBff { get; private set; } = null!;
 
     public IndividualRepository IndividualRepository { get; private set; } = null!;
+    public TagRepository TagRepository { get; private set; } = null!;
     public ConnectorManagement ConnectorsMgt { get; private set; } = null!;
     public CredentialsManagement CredentialsMgt { get; private set; } = null!;
     public LiveStatusMonitoring LiveStatusMonitoring { get; private set; } = null!;
@@ -84,6 +85,7 @@ public class AppLifecycle
         _authorities = await IAuthorityScaffolder.FindAll(CancellationTokenSource);
         
         IndividualRepository = new IndividualRepository(await Scaffolding.OpenRepository());
+        TagRepository = new TagRepository(await Scaffolding.OpenTags());
         ConnectorsMgt = new ConnectorManagement(await Scaffolding.OpenConnectors());
         CredentialsMgt = new CredentialsManagement(await Scaffolding.OpenCredentials(), _authorities);
         LiveStatusMonitoring = new LiveStatusMonitoring();

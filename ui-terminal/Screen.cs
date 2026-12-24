@@ -21,6 +21,9 @@ internal static class Palette
     /// Flags a Color value as holding a 24-bit color.
     public const int Rgb = 1 << 24;
 
+    /// From #rrggbb.
+    public static Color FromHex(string color) => (Color)(Rgb | Convert.ToInt32(color[1..], 16));
+
     private static readonly bool TrueColor = Environment.GetEnvironmentVariable("COLORTERM") is "truecolor" or "24bit";
 
     /// The parameters which select this color in an escape sequence.

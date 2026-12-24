@@ -15,6 +15,7 @@ import {DotNetApi} from "../DotNetApi.ts";
 import {useTranslation} from "react-i18next";
 import clsx from "clsx";
 import React, {useEffect, useState} from "react";
+import {useTags} from "./Tags.tsx";
 import {SupportedAppsByNamedApp} from "../supported-apps.tsx";
 
 interface AccountProps {
@@ -27,6 +28,8 @@ interface AccountProps {
     isSessionView: boolean,
     resoniteShowSubSessions?: boolean,
     clickOpensIndividual?: FrontIndividual,
+    /** The individual of this account, when clicking it doesn't open them. */
+    owner?: FrontIndividual,
     setModalIndividual?: (individual: FrontIndividual) => void,
     showCopyToClipboard?: boolean,
     illustrativeDisplay?: boolean,
@@ -45,6 +48,7 @@ const Account = ({
                      isSessionView,
                      resoniteShowSubSessions = true,
                      clickOpensIndividual,
+                     owner,
                      setModalIndividual = undefined,
                      showCopyToClipboard,
                      illustrativeDisplay,
@@ -53,6 +57,7 @@ const Account = ({
                  }: AccountProps) => {
     const dotNetApi = new DotNetApi();
     const {t} = useTranslation();
+    const {nameColorOf} = useTags();
 
     const [isAltDown, setIsAltDown] = useState(false);
 
@@ -187,10 +192,11 @@ const Account = ({
                         <div>
                             <div className={clsx("account-display-name", clickOpensIndividual && 'modal-pointer')}
                                  onClick={clickOpensIndividual && handleNameClick || undefined}
+                                 style={{color: nameColorOf(clickOpensIndividual ?? owner)}}
                                  title={!imposter && account.allDisplayNames?.map(it => _D(it, debugMode)).join('\n') || ``}>
                                 {isSessionView && (getOnlineStatusIcon(account.onlineStatus || OnlineStatus.Offline, isKnownSession))}
                                 {isSessionView && ' '}
-                                {_D(account.inAppDisplayName, debugMode)} {!isSessionView && getOnlineStatusIcon(account.onlineStatus || OnlineStatus.Offline, isKnownSession)} {!isSessionView && getOnlineStatusText(account.onlineStatus || OnlineStatus.Offline, isKnownSession)}
+                                {_D(account.inAppDisplayName, debugMode)} {!isSessionView && getOnlineStatusIcon(account.onlineStatus || OnlineStatus.Offline, isKnownSession)} {!isSessionView && <span style={{color: 'var(--text-primary)'}}>{getOnlineStatusText(account.onlineStatus || OnlineStatus.Offline, isKnownSession)}</span>}
                             </div>
                             {!imposter && showAlias && account.allDisplayNames && account.allDisplayNames
                                 .slice().reverse()
