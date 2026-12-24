@@ -177,7 +177,10 @@ internal class ChilloutVRLiveCommunicator
                 foreach (var friend in friendData)
                 {
                     _roundCall.Heard(friend.Id);
-                    ImmutableLiveUserSessionState state = await GetSessionState(friend);
+                    // Our own connection to this websocket is enough for us to be reported as online, so for ourselves,
+                    // only being connected to the game counts.
+                    var isOnline = friend.IsOnline && (friend.IsConnected || friend.Id != _callerInAppIdentifier);
+                    ImmutableLiveUserSessionState state = await GetSessionState(friend, isOnline);
 
                     await OnLiveUpdateReceived(new ImmutableLiveUserUpdate()
                     {
@@ -185,7 +188,7 @@ internal class ChilloutVRLiveCommunicator
                         namedApp = NamedApp.ChilloutVR,
                         qualifiedAppName = ChilloutVRAuthority.QualifiedAppName,
                         inAppIdentifier = friend.Id,
-                        onlineStatus = friend.IsOnline ? OnlineStatus.Online : OnlineStatus.Offline,
+                        onlineStatus = isOnline ? OnlineStatus.Online : OnlineStatus.Offline,
                         callerInAppIdentifier = _callerInAppIdentifier,
                         mainSession = state,
                     });
@@ -199,9 +202,9 @@ internal class ChilloutVRLiveCommunicator
         }
     }
 
-    private async Task<ImmutableLiveUserSessionState> GetSessionState(CvrWebsocketOnlineFriendsResponse friend)
+    private async Task<ImmutableLiveUserSessionState> GetSessionState(CvrWebsocketOnlineFriendsResponse friend, bool isOnline)
     {
-        if (!friend.IsOnline)
+        if (!isOnline)
         {
             return new ImmutableLiveUserSessionState() { knowledge = LiveUserSessionKnowledge.Offline };
         }

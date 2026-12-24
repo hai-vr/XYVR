@@ -1,4 +1,5 @@
-﻿using XYVR.Core;
+﻿using Newtonsoft.Json;
+using XYVR.Core;
 using XYVR.Login;
 
 namespace XYVR.AccountAuthority.ChilloutVR;
@@ -25,14 +26,16 @@ public class ChilloutVRAuthority : IAuthority
         return Task.FromResult<ILiveMonitoring>(new ChilloutVRLiveMonitoring(monitoring, credentialsStorage));
     }
 
-    public Task<ImmutableNonIndexedAccount> ResolveCallerAccount(ICredentialsStorage credentialsStorage)
+    public async Task<ImmutableNonIndexedAccount> ResolveCallerAccount(ICredentialsStorage credentialsStorage)
     {
-        return Task.FromResult(new ImmutableNonIndexedAccount
+        // The live updates tell about ourselves among the contacts, so we need to know which one we are.
+        var session__sensitive = JsonConvert.DeserializeObject<ChilloutVRAuthStorage>(await credentialsStorage.RequireCookieOrToken())!;
+        return new ImmutableNonIndexedAccount
         {
             qualifiedAppName = QualifiedAppName,
-            inAppIdentifier = "todo_identifier",
-            inAppDisplayName = "todo_displayname"
-        });
+            inAppIdentifier = session__sensitive.userId,
+            inAppDisplayName = session__sensitive.username
+        };
     }
 
     public Task SaveWhateverNecessary()
