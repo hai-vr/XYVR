@@ -64,6 +64,7 @@
     async dataCollectionApiSetServerFile(guid: string, path: string): Promise<string> { return this.dispatch('dataCollectionApi', 'SetServerFile', [guid, path]); }
     async dataCollectionApiSetThumbnailHosts(guid: string, acceptAny: boolean, hosts: string): Promise<string> { return this.dispatch('dataCollectionApi', 'SetThumbnailHosts', [guid, acceptAny, hosts]); }
     async dataCollectionApiStartDataCollection(): Promise<string> { return this.dispatch('dataCollectionApi', 'StartDataCollection'); }
+    async dataCollectionApiStartDataCollectionFor(guid: string): Promise<string> { return this.dispatch('dataCollectionApi', 'StartDataCollectionFor', [guid]); }
 
     private async dispatch(endpoint: string, methodName: string, parameters: any[] = []): Promise<string> {
         if (this._isPhotino) {

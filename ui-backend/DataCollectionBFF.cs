@@ -22,6 +22,7 @@ public interface IDataCollectionBFF
     Task<string> TryTwoFactor(string guid, bool isTwoFactorEmail, string twoFactorCode__sensitive, bool stayLoggedIn);
     Task<string> TryLogout(string guid);
     Task StartDataCollection();
+    Task StartDataCollectionFor(string guid);
 }
 
 [ComVisible(true)]
@@ -41,7 +42,13 @@ public class DataCollectionBFF : IDataCollectionBFF
         _serializer = BFFUtils.NewSerializer();
     }
 
-    public async Task StartDataCollection() => await BFFUtils.LogErrors(this, async () =>
+    /// Every connection that isn't limited to manual updates.
+    public async Task StartDataCollection() => await RunDataCollection(connector => connector.refreshMode != RefreshMode.ManualUpdatesOnly);
+
+    /// One connection, which was asked for by name: its refresh mode doesn't matter.
+    public async Task StartDataCollectionFor(string guid) => await RunDataCollection(connector => connector.guid == guid);
+
+    private async Task RunDataCollection(Func<Connector, bool> included) => await BFFUtils.LogErrors(this, async () =>
     {
         if (_isRunningDataCollection) return;
         if (!await Lock.WaitAsync(TimeSpan.FromSeconds(1))) return;
@@ -56,7 +63,7 @@ public class DataCollectionBFF : IDataCollectionBFF
             var storage = new ResponseCollectionStorage();
 
             var dataCollection = new CompoundDataCollection(repository, (await Task.WhenAll(connectors.Connectors
-                    .Where(connector => connector.refreshMode != RefreshMode.ManualUpdatesOnly)
+                    .Where(included)
                     .Select(async connector => await credentials.GetConnectedDataCollectionOrNull(connector, repository, storage))
                     .ToList()))
                 .Where(collection => collection != null)
@@ -75,7 +82,6 @@ public class DataCollectionBFF : IDataCollectionBFF
                 }
             ));
             await Scaffolding.SaveRepository(repository);
-            await _appLifecycle.SendEventToReact(FrontEvents.EventForDataCollectionUpdated, null);
         }
         catch (Exception e)
         {
@@ -87,6 +93,8 @@ public class DataCollectionBFF : IDataCollectionBFF
             _lastDataCollectionTracker = null;
             _isRunningDataCollection = false;
             Lock.Release();
+            // Also after a failure, or the interface would keep showing progress and not offer to start again.
+            await _appLifecycle.SendEventToReact(FrontEvents.EventForDataCollectionUpdated, null);
         }
     });
 

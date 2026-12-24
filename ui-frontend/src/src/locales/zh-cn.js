@@ -175,5 +175,7 @@ export default {
     "tags.problem.NameTaken": "已有同名标签。", // Generated
     "tags.problem.BadColor": "这不是有效的颜色。", // Generated
     "tags.problem.NotFound": "此标签已不存在。", // Generated,
+    "connection.collect.label": "更新此账户", // Generated
+    "connection.collect.title": "仅从此连接下载联系人和备注", // Generated,
     "addressBook.search.tag.example": "按标签名称或 ID 查找用户。", // Generated
 }

@@ -84,9 +84,11 @@ public class ClusterDataCollection : IDataCollection
         return api;
     }
 
+    // Accounts can't be fetched one by one. Every data collection asks this about the accounts it didn't come across,
+    // whichever app they belong to, so this must not throw.
     public bool CanAttemptIncrementalUpdateOn(ImmutableAccountIdentification identification)
     {
-        throw new NotImplementedException();
+        return false;
     }
 
     public Task<ImmutableNonIndexedAccount?> TryGetForIncrementalUpdate__Flawed__NonContactOnly(ImmutableAccountIdentification toTryUpdate)

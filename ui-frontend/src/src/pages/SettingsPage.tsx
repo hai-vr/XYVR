@@ -184,6 +184,7 @@ function SettingsPage({
                                     deleteState={deleteStates[connector.guid]}
                                     onConnectorUpdated={refreshConnectors}
                                     debugMode={debugMode}
+                                    isCollectingData={dataCollectionProgress != null}
                                 />
                             ))}
                             <div className="connector-card">

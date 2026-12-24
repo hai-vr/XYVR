@@ -205,6 +205,10 @@ internal sealed partial class Tui
         {
             var app = ConnectionApp(connection);
             var items = new List<MenuItem>();
+            if (connection is { isLoggedIn: true, IsServerViewer: false })
+            {
+                items.Add(new MenuItem("Refresh this account only", () => Done(() => Refresh(connection))));
+            }
             if (connection.IsServerFile)
             {
                 items.Add(new MenuItem(connection.serverFile == "" ? "Choose the file…" : "Change the file…", () => SetServerFile(connection)));
@@ -372,7 +376,10 @@ internal sealed partial class Tui
         Notify("Logged out.");
     }
 
-    private void Refresh()
+    private void Refresh() => Refresh(null);
+
+    /// Of every connection, or of one only.
+    private void Refresh(Connection? only)
     {
         if (!BackendReady) return;
         if (_refreshing)
@@ -386,8 +393,8 @@ internal sealed partial class Tui
         {
             try
             {
-                Notify("Refreshing the address book…");
-                await Task.Run(() => _app.DataCollectionBff.StartDataCollection());
+                Notify(only == null ? "Refreshing the address book…" : $"Refreshing from {ConnectionApp(only)}…");
+                await Task.Run(() => only == null ? _app.DataCollectionBff.StartDataCollection() : _app.DataCollectionBff.StartDataCollectionFor(only.guid));
                 await Reload();
                 Notify("Refresh finished.", 15);
             }

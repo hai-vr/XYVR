@@ -25,9 +25,11 @@ interface ConnectorProps {
     deleteState?: DeleteState;
     onConnectorUpdated: () => void;
     debugMode: DebugFlags;
+    /** A data collection is running, so another one can't be started. */
+    isCollectingData: boolean;
 }
 
-const Connector = ({ connector, onDeleteClick, deleteState, onConnectorUpdated, debugMode } : ConnectorProps) => {
+const Connector = ({ connector, onDeleteClick, deleteState, onConnectorUpdated, debugMode, isCollectingData } : ConnectorProps) => {
     const dotNetApi = new DotNetApi();
     const { t } = useTranslation();
 
@@ -327,6 +329,10 @@ const Connector = ({ connector, onDeleteClick, deleteState, onConnectorUpdated, 
             )}
 
             <div className="connector-actions">
+                {!isServerViewer && connector.isLoggedIn && (
+                    <button title={t('connection.collect.title')} disabled={isCollectingData || isRequestInProgress}
+                            onClick={() => dotNetApi.dataCollectionApiStartDataCollectionFor(connector.guid)}>{t('connection.collect.label')}</button>
+                )}
                 {connector.isLoggedIn && (
                     <button title={t('connection.logOut.title')} className="delete-button" onClick={() => tryLogout()} disabled={isRequestInProgress}>{t('connection.logOut.label')}</button>
                 )}
