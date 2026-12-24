@@ -8,7 +8,7 @@ public class ChilloutVRLoginService : ILoginService
 {
     public async Task<ConnectionAttemptResult> Connect(ICredentialsStorage credentialsStorage, string guid, ConnectionAttempt connectionAttempt)
     {
-        var api = new ChilloutVRAPI();
+        var api = new ChilloutVRAPI(credentialsStorage.NetworkUsage);
         
         XYVRLogging.WriteLine(this, "Connecting to ChilloutVR...");
         var result = await api.Login(connectionAttempt.login__sensitive, connectionAttempt.password__sensitive);

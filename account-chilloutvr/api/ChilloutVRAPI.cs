@@ -12,9 +12,9 @@ internal class ChilloutVRAPI
     private string _accessKey__sensitive;
     private string _username;
 
-    public ChilloutVRAPI()
+    public ChilloutVRAPI(NetworkUsage networkUsage)
     {
-        var client = new HttpClient();
+        var client = new HttpClient(networkUsage.NewHttpHandler());
         client.DefaultRequestHeaders.UserAgent.ParseAdd(XYVRValues.UserAgent);
         _client = new RetryHttpClientHelper(client);
     }

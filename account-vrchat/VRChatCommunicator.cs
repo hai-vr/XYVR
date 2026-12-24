@@ -195,7 +195,7 @@ internal class VRChatCommunicator
 
     private async Task<VRChatAPI> InitializeAPI()
     {
-        var api = new VRChatAPI(_responseCollector, _cancellationTokenSource);
+        var api = new VRChatAPI(_responseCollector, _cancellationTokenSource, _credentialsStorage.NetworkUsage);
         var userinput_cookies__sensitive = await _credentialsStorage.RequireCookieOrToken();
         if (userinput_cookies__sensitive == null)
         {
@@ -218,7 +218,7 @@ internal class VRChatCommunicator
 
     public async Task<bool> SoftIsLoggedIn()
     {
-        var api = new VRChatAPI(_responseCollector, _cancellationTokenSource);
+        var api = new VRChatAPI(_responseCollector, _cancellationTokenSource, _credentialsStorage.NetworkUsage);
         var userinput_cookies__sensitive = await _credentialsStorage.RequireCookieOrToken();
         if (userinput_cookies__sensitive != null)
         {

@@ -17,6 +17,7 @@ public class AppLifecycle
     public TagRepository TagRepository { get; private set; } = null!;
     public ConnectorManagement ConnectorsMgt { get; private set; } = null!;
     public CredentialsManagement CredentialsMgt { get; private set; } = null!;
+    public NetworkUsages NetworkUsages { get; } = new();
     public LiveStatusMonitoring LiveStatusMonitoring { get; private set; } = null!;
     public LiveMonitoringAgent LiveMonitoringAgent { get; private set; } = null!;
     
@@ -87,9 +88,12 @@ public class AppLifecycle
         IndividualRepository = new IndividualRepository(await Scaffolding.OpenRepository());
         TagRepository = new TagRepository(await Scaffolding.OpenTags());
         ConnectorsMgt = new ConnectorManagement(await Scaffolding.OpenConnectors());
-        CredentialsMgt = new CredentialsManagement(await Scaffolding.OpenCredentials(), _authorities);
+        CredentialsMgt = new CredentialsManagement(await Scaffolding.OpenCredentials(), _authorities, NetworkUsages);
         LiveStatusMonitoring = new LiveStatusMonitoring();
-        BasisServerMonitoring = new BasisServerMonitoring(LiveStatusMonitoring, ConnectorsMgt.WatchedServers);
+        BasisServerMonitoring = new BasisServerMonitoring(LiveStatusMonitoring, ConnectorsMgt.WatchedServers, transferred: (address, bytes) =>
+        {
+            foreach (var guid in ConnectorsMgt.WatchersOf(address)) NetworkUsages.Of(guid).Add(bytes);
+        });
         ServerFileMonitoring = new ServerFileMonitoring(LiveStatusMonitoring, ConnectorsMgt.WatchedServerFiles);
         LiveMonitoringAgent = new LiveMonitoringAgent(ConnectorsMgt, CredentialsMgt, LiveStatusMonitoring, CancellationTokenSource, BasisServerMonitoring, ServerFileMonitoring);
         

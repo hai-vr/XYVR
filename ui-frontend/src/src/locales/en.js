@@ -178,4 +178,9 @@
     "connection.collect.label": "Refresh this account",
     "connection.collect.title": "Download contacts and notes from this connection only",
     "addressBook.search.tag.example": "to find people by the name or ID of their tags.",
+    "connection.networkUsage.title": "Data sent and received by this connection since XYVR was started. Pictures which the interface loads by itself are not counted.",
+    "connection.networkUsage.minute": "1 min",
+    "connection.networkUsage.fiveMinutes": "5 min",
+    "connection.networkUsage.hour": "1 hour",
+    "connection.networkUsage.day": "24 hours",
 }

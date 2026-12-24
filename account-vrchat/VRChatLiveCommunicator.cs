@@ -248,7 +248,7 @@ internal class VRChatLiveCommunicator
             _wsClient = null;
         }
         
-        _wsClient = new VRChatWebsocketClient();
+        _wsClient = new VRChatWebsocketClient(_credentialsStorage.NetworkUsage);
         _wsClient.Connected += WhenConnected;
         _wsClient.MessageReceived += msg => WhenMessageReceived(msg);
         _wsClient.Disconnected += WhenDisconnected;
@@ -768,7 +768,7 @@ internal class VRChatLiveCommunicator
     
     private async Task<VRChatAPI> InitializeAPI()
     {
-        var api = new VRChatAPI(_responseCollector, _cancellationTokenSource);
+        var api = new VRChatAPI(_responseCollector, _cancellationTokenSource, _credentialsStorage.NetworkUsage);
         var userinput_cookies__sensitive = await _credentialsStorage.RequireCookieOrToken();
         if (userinput_cookies__sensitive != null)
         {

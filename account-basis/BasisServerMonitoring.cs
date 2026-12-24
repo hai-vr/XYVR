@@ -30,12 +30,12 @@ public class BasisServerMonitoring : ILiveMonitoring
     }
 
     public BasisServerMonitoring(LiveStatusMonitoring monitoring, Func<IReadOnlyList<ServerAddress>> servers,
-        TimeSpan? interval = null, Func<ServerAddress, CancellationToken, Task<BasisServerInfo?>>? query = null)
+        TimeSpan? interval = null, Func<ServerAddress, CancellationToken, Task<BasisServerInfo?>>? query = null, Action<ServerAddress, long>? transferred = null)
     {
         _monitoring = monitoring;
         _servers = servers;
         _interval = interval ?? TimeSpan.FromSeconds(60);
-        _query = query ?? ((address, cancellationToken) => BasisServerQuery.QueryOrNull(address, QueryTimeout, cancellationToken));
+        _query = query ?? ((address, cancellationToken) => BasisServerQuery.QueryOrNull(address, QueryTimeout, cancellationToken, bytes => transferred?.Invoke(address, bytes)));
     }
 
     public Task StartMonitoring()

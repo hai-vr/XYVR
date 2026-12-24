@@ -4,9 +4,12 @@ public class InMemoryCredentialsStorage : ICredentialsStorage
 {
     private string? _token;
 
-    public InMemoryCredentialsStorage(string? token)
+    public NetworkUsage NetworkUsage { get; }
+
+    public InMemoryCredentialsStorage(string? token, NetworkUsage? networkUsage = null)
     {
         _token = token;
+        NetworkUsage = networkUsage ?? new NetworkUsage();
     }
     
     public async Task<string?> RequireCookieOrToken()

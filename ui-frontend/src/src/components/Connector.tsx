@@ -4,7 +4,7 @@ import './Connector.css';
 import '../InputFields.css';
 import {TriangleAlert, X} from "lucide-react";
 import {type FrontAccount, NamedApp} from "../types/CoreTypes.ts";
-import {ConnectorType, type FrontConnector, type FrontConnectorAccount} from "../types/ConnectorTypes.ts";
+import {ConnectorType, type FrontConnector, type FrontConnectorAccount, type FrontNetworkUsage} from "../types/ConnectorTypes.ts";
 import {type DebugFlags, DemonstrationMode, DISABLED_DEBUG_FLAGS} from "../types/DebugFlags.ts";
 import {DotNetApi} from "../DotNetApi.ts";
 import {
@@ -12,7 +12,7 @@ import {
     ConnectionAttemptResultType
 } from "../types/ConnectionAttemptTypes.ts";
 import {useTranslation} from "react-i18next";
-import {_D2} from "../haiUtils.ts";
+import {_D2, formatBytes} from "../haiUtils.ts";
 
 interface DeleteState {
     confirming: boolean;
@@ -21,6 +21,8 @@ interface DeleteState {
 
 interface ConnectorProps {
     connector: FrontConnector;
+    /** Not there for connections which do not use the network. */
+    networkUsage?: FrontNetworkUsage;
     onDeleteClick: (guid: string) => void;
     deleteState?: DeleteState;
     onConnectorUpdated: () => void;
@@ -29,7 +31,7 @@ interface ConnectorProps {
     isCollectingData: boolean;
 }
 
-const Connector = ({ connector, onDeleteClick, deleteState, onConnectorUpdated, debugMode, isCollectingData } : ConnectorProps) => {
+const Connector = ({ connector, networkUsage, onDeleteClick, deleteState, onConnectorUpdated, debugMode, isCollectingData } : ConnectorProps) => {
     const dotNetApi = new DotNetApi();
     const { t } = useTranslation();
 
@@ -325,6 +327,17 @@ const Connector = ({ connector, onDeleteClick, deleteState, onConnectorUpdated, 
                             <button title={t('connector.confirm.title')} onClick={() => tryLogin()} disabled={!twoFactorCode || isRequestInProgress}>{t('connector.confirm.label')}</button>
                         </>
                     )}
+                </div>
+            )}
+
+            {networkUsage && (
+                <div className="network-usage" title={t('connection.networkUsage.title')}>
+                    {([['minute', networkUsage.lastMinute], ['fiveMinutes', networkUsage.last5Minutes], ['hour', networkUsage.lastHour], ['day', networkUsage.lastDay]] as const).map(([period, bytes]) => (
+                        <div key={period}>
+                            <span className="network-usage-period">{t(`connection.networkUsage.${period}`)}</span>
+                            <span>{formatBytes(bytes)}</span>
+                        </div>
+                    ))}
                 </div>
             )}
 

@@ -86,6 +86,15 @@ internal static class Text
         0x2B1B or 0x2B1C or 0x2B50 or 0x2B55 or 0x1F004 or 0x1F0CF or 0x1F18E or >= 0x1F191 and <= 0x1F19A;
 
     /// Cuts the text so that it fits in the given number of columns.
+    public static string Bytes(long bytes)
+    {
+        string[] units = ["B", "KB", "MB", "GB", "TB"];
+        var unit = 0;
+        double value = bytes;
+        for (; value >= 999.5 && unit < units.Length - 1; unit++) value /= 1000;
+        return value.ToString(unit > 0 && value < 9.95 ? "0.0" : "0", System.Globalization.CultureInfo.InvariantCulture) + " " + units[unit];
+    }
+
     public static string Truncate(string text, int columns)
     {
         if (columns <= 0) return "";

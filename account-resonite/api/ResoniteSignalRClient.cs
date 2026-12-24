@@ -1,4 +1,5 @@
-﻿using System.Text.Json;
+﻿using System.Net.WebSockets;
+using System.Text.Json;
 using Microsoft.AspNetCore.SignalR.Client;
 using Newtonsoft.Json;
 using XYVR.API.Audit;
@@ -6,7 +7,7 @@ using XYVR.Core;
 
 namespace XYVR.AccountAuthority.Resonite;
 
-internal class ResoniteSignalRClient
+internal class ResoniteSignalRClient(NetworkUsage networkUsage)
 {
     private HubConnection? _connection;
     
@@ -24,6 +25,25 @@ internal class ResoniteSignalRClient
             .WithUrl(AuditUrls.ResoniteHubUrl, options =>
             {
                 options.Headers.Add("Authorization", $"res {authStorage__sensitive.userId}:{authStorage__sensitive.token}");
+                options.HttpMessageHandlerFactory = _ => networkUsage.NewHttpHandler(options.Cookies);
+                options.WebSocketFactory = async (context, cancellationToken) =>
+                {
+                    var webSocket = new ClientWebSocket();
+                    // The connection outlives this: disposing of the handler only closes idle connections.
+                    using var http = new HttpMessageInvoker(networkUsage.NewHttpHandler(options.Cookies));
+                    try
+                    {
+                        webSocket.Options.SetRequestHeader("User-Agent", XYVRValues.UserAgent);
+                        foreach (var (name, value) in context.Options.Headers) webSocket.Options.SetRequestHeader(name, value);
+                        await webSocket.ConnectAsync(context.Uri, http, cancellationToken);
+                        return webSocket;
+                    }
+                    catch
+                    {
+                        webSocket.Dispose();
+                        throw;
+                    }
+                };
             })
             .WithAutomaticReconnect(new XYVRSignalRRetryPolicy())
             .Build();

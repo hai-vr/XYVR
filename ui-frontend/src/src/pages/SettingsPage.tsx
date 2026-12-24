@@ -4,7 +4,7 @@ import './SettingsPage.css'
 import '../Header.css'
 import Connector from "../components/Connector.tsx";
 import DarkModeToggleButton from "../components/DarkModeToggleButton.tsx";
-import {ConnectorType, type ConnectorTypeType, type FrontConnector, type FrontProgressTracker} from "../types/ConnectorTypes.ts";
+import {ConnectorType, type ConnectorTypeType, type FrontConnector, type FrontNetworkUsage, type FrontProgressTracker} from "../types/ConnectorTypes.ts";
 import type {DebugFlags} from "../types/DebugFlags.ts";
 import {DotNetApi} from "../DotNetApi.ts";
 import {useTranslation} from "react-i18next";
@@ -43,6 +43,7 @@ function SettingsPage({
     const navigate = useNavigate()
     const [initialized, setInitialized] = useState(false);
     const [connectors, setConnectors] = useState<FrontConnector[]>([]);
+    const [networkUsage, setNetworkUsage] = useState<{ [guid: string]: FrontNetworkUsage }>({});
     const [deleteStates, setDeleteStates] = useState<{ [key: string]: DeleteStateType }>({});
     const [dataCollectionProgress, setDataCollectionProgress] = useState<FrontProgressTracker | null>(null);
     const [newDeprioritizedName, setNewDeprioritizedName] = useState("");
@@ -67,6 +68,14 @@ function SettingsPage({
 
         window.addEventListener('dataCollectionUpdated', dataCollectionUpdated);
         initializeApi();
+    }, []);
+
+    useEffect(() => {
+        const refreshNetworkUsage = async () => setNetworkUsage(JSON.parse(await dotNetApi.dataCollectionApiGetNetworkUsage()));
+
+        refreshNetworkUsage();
+        const interval = setInterval(refreshNetworkUsage, 2000);
+        return () => clearInterval(interval);
     }, []);
 
     const createNewConnector = async (connectorType: ConnectorTypeType) => {
@@ -180,6 +189,7 @@ function SettingsPage({
                                 <Connector
                                     key={index}
                                     connector={connector}
+                                    networkUsage={networkUsage[connector.guid]}
                                     onDeleteClick={handleDeleteClick}
                                     deleteState={deleteStates[connector.guid]}
                                     onConnectorUpdated={refreshConnectors}

@@ -50,6 +50,7 @@ internal class ChilloutVRWebsocketClient : IDisposable
 {
 
     private readonly ClientWebSocket _webSocket;
+    private readonly HttpMessageInvoker _http;
     private readonly CancellationTokenSource _cancellationTokenSource;
 
     public event Action<string>? MessageReceived;
@@ -61,8 +62,9 @@ internal class ChilloutVRWebsocketClient : IDisposable
 
     private bool _disposed;
 
-    public ChilloutVRWebsocketClient()
+    public ChilloutVRWebsocketClient(NetworkUsage networkUsage)
     {
+        _http = new HttpMessageInvoker(networkUsage.NewHttpHandler());
         _webSocket = new ClientWebSocket();
         _cancellationTokenSource = new CancellationTokenSource();
     }
@@ -78,7 +80,7 @@ internal class ChilloutVRWebsocketClient : IDisposable
             _webSocket.Options.SetRequestHeader("Platform", "pc_standalone");
             _webSocket.Options.SetRequestHeader("CompatibleVersions", "0,1,2");
             _webSocket.Options.SetRequestHeader("MatureContentDlc", "false");
-            await _webSocket.ConnectAsync(uri, _cancellationTokenSource.Token);
+            await _webSocket.ConnectAsync(uri, _http, _cancellationTokenSource.Token);
 
             Connected?.Invoke();
 
@@ -175,6 +177,7 @@ internal class ChilloutVRWebsocketClient : IDisposable
         {
             _cancellationTokenSource.Cancel();
             _webSocket?.Dispose();
+            _http.Dispose();
             _cancellationTokenSource?.Dispose();
             _disposed = true;
         }

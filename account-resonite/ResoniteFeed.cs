@@ -19,11 +19,11 @@ internal interface IResoniteVisit : IAsyncDisposable
 
 internal class ResoniteFeed(ICredentialsStorage credentialsStorage, string uid__sensitive) : IResoniteFeed
 {
-    private readonly ResoniteAPI _api = new(XYVRGuids.ForResoniteMachineId(), uid__sensitive, new DoNotStoreAnythingStorage(), useRateLimiting: false);
+    private readonly ResoniteAPI _api = new(XYVRGuids.ForResoniteMachineId(), uid__sensitive, new DoNotStoreAnythingStorage(), credentialsStorage.NetworkUsage, useRateLimiting: false);
 
     public async Task<IResoniteVisit> Visit(Func<UserStatusUpdate, Task> onStatus, Func<SessionUpdateJsonObject, Task> onSession)
     {
-        var client = new ResoniteSignalRClient();
+        var client = new ResoniteSignalRClient(credentialsStorage.NetworkUsage);
         client.OnStatusUpdate += update => onStatus(update);
         client.OnSessionUpdate += update => onSession(update);
 

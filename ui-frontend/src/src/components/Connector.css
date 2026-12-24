@@ -16,6 +16,26 @@
     padding-top: 1rem;
 }
 
+.network-usage {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.5rem;
+    margin-top: 1rem;
+    font-size: 0.85rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.network-usage > div {
+    display: flex;
+    flex-direction: column;
+}
+
+.network-usage-period {
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+}
+
 .connector-add {
     display: flex;
     flex-direction: column;

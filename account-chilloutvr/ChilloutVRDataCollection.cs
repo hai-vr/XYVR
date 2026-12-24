@@ -104,7 +104,7 @@ public class ChilloutVRDataCollection(IndividualRepository repository, ICredenti
 
     private async Task<ChilloutVRAPI> InitializeAPI()
     {
-        var api = new ChilloutVRAPI();
+        var api = new ChilloutVRAPI(credentialsStorage.NetworkUsage);
         var token__sensitive = await credentialsStorage.RequireCookieOrToken();
         if (token__sensitive != null)
         {

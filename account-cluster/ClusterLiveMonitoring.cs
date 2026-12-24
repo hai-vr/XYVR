@@ -132,7 +132,7 @@ public class ClusterLiveMonitoring : ILiveMonitoring
 
     private async Task<ClusterAPI> InitializeApi()
     {
-        var api = new ClusterAPI(new DoNotStoreAnythingStorage(), _cancellationTokenSource);
+        var api = new ClusterAPI(new DoNotStoreAnythingStorage(), _cancellationTokenSource, _credentialsStorage.NetworkUsage);
         var token__sensitive = await _credentialsStorage.RequireCookieOrToken();
         if (token__sensitive != null)
         {

@@ -20,6 +20,7 @@ internal class VRChatAPI
     private readonly IResponseCollector _responseCollector;
     private readonly CancellationTokenSource _cancellationTokenSource;
 
+    private readonly NetworkUsage _networkUsage;
     private readonly bool _useRateLimiting;
     private readonly Random _random = new();
     
@@ -28,17 +29,15 @@ internal class VRChatAPI
 
     public bool IsLoggedIn { get; private set; }
 
-    public VRChatAPI(IResponseCollector responseCollector, CancellationTokenSource cancellationTokenSource, bool useRateLimiting = true)
+    public VRChatAPI(IResponseCollector responseCollector, CancellationTokenSource cancellationTokenSource, NetworkUsage networkUsage, bool useRateLimiting = true)
     {
+        _networkUsage = networkUsage;
         _responseCollector = responseCollector;
         _cancellationTokenSource = cancellationTokenSource;
         _useRateLimiting = useRateLimiting;
         
         _cookies = new CookieContainer();
-        var handler = new HttpClientHandler
-        {
-            CookieContainer = _cookies
-        };
+        var handler = _networkUsage.NewHttpHandler(_cookies);
         var client = new HttpClient(handler);
         client.DefaultRequestHeaders.UserAgent.ParseAdd(XYVRValues.UserAgent);
         _client = new RetryHttpClientHelper(client);
@@ -55,10 +54,7 @@ internal class VRChatAPI
         var deserialized = JsonConvert.DeserializeObject<VRChatAuthStorage>(userinput_cookies__sensitive);
         if (deserialized.auth != null) _cookies.Add(new Uri(AuditUrls.VrcCookieDomain), RebuildCookie(deserialized.auth, "auth"));
         if (deserialized.twoFactorAuth != null) _cookies.Add(new Uri(AuditUrls.VrcCookieDomain), RebuildCookie(deserialized.twoFactorAuth, "twoFactorAuth"));
-        var handler = new HttpClientHandler
-        {
-            CookieContainer = _cookies
-        };
+        var handler = _networkUsage.NewHttpHandler(_cookies);
         
         var client = new HttpClient(handler);
         client.DefaultRequestHeaders.UserAgent.ParseAdd(XYVRValues.UserAgent);

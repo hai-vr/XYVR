@@ -74,7 +74,7 @@ public class ClusterDataCollection : IDataCollection
 
     private async Task<ClusterAPI> InitializeApi()
     {
-        var api = new ClusterAPI(_storage, _cancellationTokenSource);
+        var api = new ClusterAPI(_storage, _cancellationTokenSource, _credentialsStorage.NetworkUsage);
         var token__sensitive = await _credentialsStorage.RequireCookieOrToken();
         if (token__sensitive != null)
         {

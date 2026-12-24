@@ -14,7 +14,7 @@ public class VRChatLoginService : ILoginService
     
     public async Task<ConnectionAttemptResult> Connect(ICredentialsStorage credentialsStorage, string guid, ConnectionAttempt connectionAttempt)
     {
-        var vrcApi = new VRChatAPI(new DoNotStoreAnythingStorage(), _cancellationTokenSource);
+        var vrcApi = new VRChatAPI(new DoNotStoreAnythingStorage(), _cancellationTokenSource, credentialsStorage.NetworkUsage);
         var userinput_cookies__sensitive = await credentialsStorage.RequireCookieOrToken();
         if (userinput_cookies__sensitive != null) vrcApi.ProvideCookies(userinput_cookies__sensitive);
 
@@ -69,7 +69,7 @@ public class VRChatLoginService : ILoginService
 
     public async Task<ConnectionAttemptResult> Logout(ICredentialsStorage credentialsStorage, string guid)
     {
-        var vrcApi = new VRChatAPI(new DoNotStoreAnythingStorage(), _cancellationTokenSource);
+        var vrcApi = new VRChatAPI(new DoNotStoreAnythingStorage(), _cancellationTokenSource, credentialsStorage.NetworkUsage);
         var userinput_cookies__sensitive = await credentialsStorage.RequireCookieOrToken();
         if (userinput_cookies__sensitive != null)
         {

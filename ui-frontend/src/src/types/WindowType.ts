@@ -17,6 +17,7 @@
                     };
                     dataCollectionApi: {
                         GetConnectors(): Promise<string>;
+                        GetNetworkUsage(): Promise<string>;
                         CreateConnector(connectorType: string): Promise<void>;
                         DeleteConnector(guid: string): Promise<void>;
                         StartDataCollection(): Promise<void>;

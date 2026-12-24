@@ -11,6 +11,7 @@ public interface IDataCollectionBFF
 {
     Task<string> GetCurrentDataCollectionProgress();
     Task<string> GetConnectors();
+    Task<string> GetNetworkUsage();
     Task<string> CreateConnector(string connectorType);
     Task DeleteConnector(string guid);
     Task<string> AddServer(string guid, string address);
@@ -113,6 +114,16 @@ public class DataCollectionBFF : IDataCollectionBFF
             .ToList())).ToList();
         
         return ToJSON(connectorF);
+    });
+
+    /// By connector GUID. Server files are left out, as reading them does not use the network.
+    public async Task<string> GetNetworkUsage() => await BFFUtils.LogErrors(this, () =>
+    {
+        var usage = _appLifecycle.ConnectorsMgt.Connectors.ToArray()
+            .Where(connector => connector.serverFile == null && connector.type != ConnectorType.Offline)
+            .ToDictionary(connector => connector.guid, connector => _appLifecycle.NetworkUsages.Of(connector.guid).Totals());
+
+        return Task.FromResult(ToJSON(usage));
     });
 
     public async Task<string> CreateConnector(string connectorType) => await BFFUtils.LogErrors(this, async () =>

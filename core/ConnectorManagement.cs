@@ -91,6 +91,13 @@ public class ConnectorManagement
         .Distinct()
         .ToList();
 
+    /// The server viewer connections which are the reason for watching this server.
+    public IReadOnlyList<string> WatchersOf(ServerAddress address) => Connectors.ToArray()
+        .Where(connector => connector.type == ConnectorType.GenericServerViewer && connector.liveMode != LiveMode.NoLiveFunction)
+        .Where(connector => (connector.servers ?? []).Any(server => Equals(ServerAddress.ParseOrNull(server), address)))
+        .Select(connector => connector.guid)
+        .ToList();
+
     /// Returns false if that is not a full path, or not a server file connection.
     public bool SetServerFile(string guid, string path)
     {

@@ -17,7 +17,7 @@ public class ClusterLoginService : ILoginService
                 version = ""
             };
             
-            var api = new ClusterAPI(new DoNotStoreAnythingStorage(), new CancellationTokenSource());
+            var api = new ClusterAPI(new DoNotStoreAnythingStorage(), new CancellationTokenSource(), credentialsStorage.NetworkUsage);
             api.Provide(authStorage);
         
             XYVRLogging.WriteLine(this, "Connecting to cluster.mu...");

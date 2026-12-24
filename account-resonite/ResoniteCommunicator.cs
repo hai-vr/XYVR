@@ -27,7 +27,7 @@ internal class ResoniteCommunicator
 
     public async Task ResoniteLogin(string username__sensitive, string password__sensitive, string? twoFactorCode__sensitive)
     {
-        var api = new ResoniteAPI(XYVRGuids.ForResoniteMachineId(), _uid, _responseCollector);
+        var api = new ResoniteAPI(XYVRGuids.ForResoniteMachineId(), _uid, _responseCollector, _credentialsStorage.NetworkUsage);
         
         _ = await api.Login(username__sensitive, password__sensitive, _stayLoggedIn, twoFactorCode__sensitive);
         await _credentialsStorage.StoreCookieOrToken(api.GetAllUserAndToken__Sensitive());
@@ -176,7 +176,7 @@ internal class ResoniteCommunicator
 
     private async Task<ResoniteAPI> InitializeApi()
     {
-        var api = new ResoniteAPI(XYVRGuids.ForResoniteMachineId(), _uid, _responseCollector);
+        var api = new ResoniteAPI(XYVRGuids.ForResoniteMachineId(), _uid, _responseCollector, _credentialsStorage.NetworkUsage);
 
         var userAndToken__sensitive = await _credentialsStorage.RequireCookieOrToken();
         if (userAndToken__sensitive == null)

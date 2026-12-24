@@ -128,6 +128,14 @@ internal sealed record Connection
     public bool isLoggedIn { get; init; }
 }
 
+internal sealed record NetworkUse
+{
+    public long lastMinute { get; init; }
+    public long last5Minutes { get; init; }
+    public long lastHour { get; init; }
+    public long lastDay { get; init; }
+}
+
 internal sealed record ConnectionAccount
 {
     public string inAppDisplayName { get; init; } = "";

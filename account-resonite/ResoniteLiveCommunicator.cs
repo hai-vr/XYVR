@@ -38,7 +38,7 @@ internal partial class ResoniteLiveCommunicator
         _trySessionIdToSessionGuidFn = trySessionIdToSessionGuidFn;
         _hashToSession = hashToSession;
 
-        _srClient = new ResoniteSignalRClient();
+        _srClient = new ResoniteSignalRClient(credentialsStorage.NetworkUsage);
         _srClient.OnStatusUpdate += WhenStatusUpdate;
         _srClient.OnSessionUpdate += WhenSessionUpdate;
         _srClient.OnReconnected += async () =>
@@ -329,7 +329,7 @@ internal partial class ResoniteLiveCommunicator
 
     private async Task<ResoniteAPI> InitializeApi()
     {
-        var api = new ResoniteAPI(XYVRGuids.ForResoniteMachineId(), _uid, _responseCollector);
+        var api = new ResoniteAPI(XYVRGuids.ForResoniteMachineId(), _uid, _responseCollector, _credentialsStorage.NetworkUsage);
 
         var userAndToken__sensitive = await _credentialsStorage.RequireCookieOrToken();
         if (userAndToken__sensitive == null)

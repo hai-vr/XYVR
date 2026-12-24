@@ -11,16 +11,20 @@ public class CredentialsManagement
     
     private readonly Dictionary<ConnectorType, IAuthority> _authorities = new();
     
+    private readonly NetworkUsages _networkUsages;
+
     public event Func<Connector, Task>? OnConnectionConfirmed;
     public event Func<Connector, Task>? OnLoggedOut;
 
-    public CredentialsManagement(SerializedCredentials serializedCredentials, List<IAuthority> inputAuthorities)
+    public CredentialsManagement(SerializedCredentials serializedCredentials, List<IAuthority> inputAuthorities, NetworkUsages? networkUsages = null)
     {
+        _networkUsages = networkUsages ?? new NetworkUsages();
+
         if (serializedCredentials.hasAnything)
         {
             foreach (var keyValuePair in serializedCredentials.guidToPayload!) // Not null, implied by hasAnything
             {
-                _connectorGuidToCredentialsStorageState[keyValuePair.Key] = new InMemoryCredentialsStorage(keyValuePair.Value);
+                _connectorGuidToCredentialsStorageState[keyValuePair.Key] = new InMemoryCredentialsStorage(keyValuePair.Value, _networkUsages.Of(keyValuePair.Key));
                 _isPersistent[keyValuePair.Key] = true;
             }
         }
@@ -78,7 +82,7 @@ public class CredentialsManagement
         var cookieOrToken = await credentialsStorage.RequireCookieOrToken();
         if (cookieOrToken == null) return false;
         
-        var copyOfCredentialsStorage = new InMemoryCredentialsStorage(cookieOrToken);
+        var copyOfCredentialsStorage = new InMemoryCredentialsStorage(cookieOrToken, _networkUsages.Of(connector.guid));
         
         var loginService = await AuthorityFor(connector).NewLoginService();
         return await loginService.IsLoggedInWithoutRequest(copyOfCredentialsStorage);
@@ -87,7 +91,7 @@ public class CredentialsManagement
     public async Task<ConnectionAttemptResult> TryConnect(Connector connector, ConnectionAttempt connectionAttempt)
     {
         var guid = connectionAttempt.connector.guid;
-        var credentialsStorage = _connectorGuidToCredentialsStorageState.GetOrAdd(guid, _ => new InMemoryCredentialsStorage(null));
+        var credentialsStorage = _connectorGuidToCredentialsStorageState.GetOrAdd(guid, _ => new InMemoryCredentialsStorage(null, _networkUsages.Of(guid)));
         
         var loginService = await AuthorityFor(connector).NewLoginService();
         var result = await loginService.Connect(credentialsStorage, guid, connectionAttempt);

@@ -26,7 +26,7 @@ public static partial class BasisServerQuery
     private static readonly TimeSpan RetryInterval = TimeSpan.FromMilliseconds(600);
 
     /// Returns null if the server did not answer. IPv6 is tried first, then IPv4.
-    public static async Task<BasisServerInfo?> QueryOrNull(ServerAddress address, TimeSpan timeout, CancellationToken cancellationToken)
+    public static async Task<BasisServerInfo?> QueryOrNull(ServerAddress address, TimeSpan timeout, CancellationToken cancellationToken, Action<long>? transferred = null)
     {
         IPAddress[] resolved;
         try
@@ -46,14 +46,14 @@ public static partial class BasisServerQuery
         for (var i = 0; i < candidates.Count; i++)
         {
             var budget = i < candidates.Count - 1 ? timeout / 2 : timeout;
-            var info = await QueryEndpointOrNull(new IPEndPoint(candidates[i], address.port), budget, cancellationToken);
+            var info = await QueryEndpointOrNull(new IPEndPoint(candidates[i], address.port), budget, cancellationToken, transferred);
             if (info != null) return info;
         }
 
         return null;
     }
 
-    private static async Task<BasisServerInfo?> QueryEndpointOrNull(IPEndPoint endpoint, TimeSpan timeout, CancellationToken cancellationToken)
+    private static async Task<BasisServerInfo?> QueryEndpointOrNull(IPEndPoint endpoint, TimeSpan timeout, CancellationToken cancellationToken, Action<long>? transferred)
     {
         var nonce = (ushort)RandomNumberGenerator.GetInt32(0, ushort.MaxValue + 1);
         var query = BuildQuery(nonce);
@@ -68,6 +68,7 @@ public static partial class BasisServerQuery
             while (elapsed.Elapsed < timeout)
             {
                 await socket.SendAsync(query, SocketFlags.None, cancellationToken);
+                transferred?.Invoke(query.Length);
 
                 using var attempt = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 var remaining = timeout - elapsed.Elapsed;
@@ -77,6 +78,7 @@ public static partial class BasisServerQuery
                     while (true)
                     {
                         var length = await socket.ReceiveAsync(buffer, SocketFlags.None, attempt.Token);
+                        transferred?.Invoke(length);
                         if (ParseResponseOrNull(buffer.AsSpan(0, length), nonce) is { } info) return info;
                     }
                 }

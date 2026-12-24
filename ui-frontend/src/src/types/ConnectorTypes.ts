@@ -57,6 +57,14 @@ export interface FrontConnectorAccount {
     inAppDisplayName: string;
 }
 
+/** Bytes sent and received during the latest periods. */
+export interface FrontNetworkUsage {
+    lastMinute: number;
+    last5Minutes: number;
+    lastHour: number;
+    lastDay: number;
+}
+
 export interface FrontProgressTracker {
     name: string;
     accomplished: number;

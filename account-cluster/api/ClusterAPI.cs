@@ -15,12 +15,12 @@ internal class ClusterAPI
     
     private string _bearer__sensitive;
 
-    public ClusterAPI(IResponseCollector responseCollector, CancellationTokenSource cancellationTokenSource)
+    public ClusterAPI(IResponseCollector responseCollector, CancellationTokenSource cancellationTokenSource, NetworkUsage networkUsage)
     {
         _responseCollector = responseCollector;
         _cancellationTokenSource = cancellationTokenSource;
         
-        var client = new HttpClient();
+        var client = new HttpClient(networkUsage.NewHttpHandler());
         client.DefaultRequestHeaders.UserAgent.ParseAdd(XYVRValues.UserAgent);
         client.DefaultRequestHeaders.Add("x-cluster-device", "Web");
         client.DefaultRequestHeaders.Add("x-cluster-platform", "Web");

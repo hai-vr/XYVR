@@ -54,7 +54,7 @@ internal class ChilloutVRLiveCommunicator
             _wsClient = null;
         }
 
-        _wsClient = new ChilloutVRWebsocketClient();
+        _wsClient = new ChilloutVRWebsocketClient(_credentialsStorage.NetworkUsage);
         _wsClient.Connected += WhenConnected;
         _wsClient.MessageReceived += msg => WhenMessageReceived(msg);
         _wsClient.Disconnected += WhenDisconnected;
@@ -318,7 +318,7 @@ internal class ChilloutVRLiveCommunicator
 
     private async Task<ChilloutVRAPI> InitializeAPI()
     {
-        var api = new ChilloutVRAPI();
+        var api = new ChilloutVRAPI(_credentialsStorage.NetworkUsage);
         var token__sensitive = await GetToken__sensitive();
         if (token__sensitive != null)
         {

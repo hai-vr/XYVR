@@ -8,6 +8,7 @@ namespace XYVR.AccountAuthority.VRChat;
 internal class VRChatWebsocketClient : IDisposable
 {
     private readonly ClientWebSocket _webSocket;
+    private readonly HttpMessageInvoker _http;
     private readonly CancellationTokenSource _cancellationTokenSource;
 
     public event Action<string>? MessageReceived;
@@ -19,8 +20,9 @@ internal class VRChatWebsocketClient : IDisposable
     
     private bool _disposed;
 
-    public VRChatWebsocketClient()
+    public VRChatWebsocketClient(NetworkUsage networkUsage)
     {
+        _http = new HttpMessageInvoker(networkUsage.NewHttpHandler());
         _webSocket = new ClientWebSocket();
         _cancellationTokenSource = new CancellationTokenSource();
     }
@@ -31,7 +33,7 @@ internal class VRChatWebsocketClient : IDisposable
         {
             var uri = new Uri($"{AuditUrls.VrcWebsocketUrl}?authToken={authToken}");
             _webSocket.Options.SetRequestHeader("User-Agent", XYVRValues.UserAgent);
-            await _webSocket.ConnectAsync(uri, _cancellationTokenSource.Token);
+            await _webSocket.ConnectAsync(uri, _http, _cancellationTokenSource.Token);
             
             Connected?.Invoke();
             
@@ -128,6 +130,7 @@ internal class VRChatWebsocketClient : IDisposable
         {
             _cancellationTokenSource.Cancel();
             _webSocket?.Dispose();
+            _http.Dispose();
             _cancellationTokenSource?.Dispose();
             _disposed = true;
         }

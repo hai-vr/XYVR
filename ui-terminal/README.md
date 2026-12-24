@@ -62,6 +62,9 @@ In Connections, add "Basis servers", then give it server addresses (`host` or `h
 remove servers. Servers are asked for their player count once a minute. While at least one player is on a server, it
 is listed under Live in a group above the live sessions, the one with the most players first.
 
+Each connection shows after `⇅` how much data it sent and received in the last minute, 5 minutes, hour and 24 hours.
+This is counted from when XYVR starts, and is not saved.
+
 Wide windows (100 columns or more) show the details of the selection next to the list.
 
 You can click the tabs, entries, buttons, links, names, menus and the hints at the bottom. Right click an entry for

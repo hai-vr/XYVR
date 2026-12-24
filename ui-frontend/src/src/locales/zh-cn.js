@@ -178,4 +178,9 @@ export default {
     "connection.collect.label": "更新此账户", // Generated
     "connection.collect.title": "仅从此连接下载联系人和备注", // Generated,
     "addressBook.search.tag.example": "按标签名称或 ID 查找用户。", // Generated
+    "connection.networkUsage.title": "自 XYVR 启动以来此连接收发的数据量。不包括界面自行加载的图片。", // Generated
+    "connection.networkUsage.minute": "1 分钟", // Generated
+    "connection.networkUsage.fiveMinutes": "5 分钟", // Generated
+    "connection.networkUsage.hour": "1 小时", // Generated
+    "connection.networkUsage.day": "24 小时", // Generated
 }

@@ -24,7 +24,7 @@ internal class ResoniteAPI
     private string _myUserId;
     private string? _token__sensitive;
 
-    public ResoniteAPI(string secretMachineId_isGuid, string uid_isSha256Hash, IResponseCollector responseCollector, bool useRateLimiting = true)
+    public ResoniteAPI(string secretMachineId_isGuid, string uid_isSha256Hash, IResponseCollector responseCollector, NetworkUsage networkUsage, bool useRateLimiting = true)
     {
         _secretMachineId = secretMachineId_isGuid;
         _uid = uid_isSha256Hash;
@@ -32,12 +32,8 @@ internal class ResoniteAPI
         _useRateLimiting = useRateLimiting;
 
         _cookies = new CookieContainer();
-        var handler = new HttpClientHandler
-        {
-            CookieContainer = _cookies,
-            // The list of public sessions is about three times smaller compressed.
-            AutomaticDecompression = DecompressionMethods.All
-        };
+        // The list of public sessions is about three times smaller compressed.
+        var handler = networkUsage.NewHttpHandler(_cookies, DecompressionMethods.All);
         var client = new HttpClient(handler);
         client.DefaultRequestHeaders.UserAgent.ParseAdd(XYVRValues.UserAgent);
         _client = new RetryHttpClientHelper(client);

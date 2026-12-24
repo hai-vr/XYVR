@@ -75,6 +75,8 @@ internal sealed partial class Tui
 
     private List<Entry> _entries = [];
     private List<Connection> _connections = [];
+    private Dictionary<string, NetworkUse> _networkUse = [];
+    private DateTime _networkUseNext = DateTime.MinValue;
     private bool _entriesStale = true;
 
     public bool BackendReady { get; private set; }
@@ -133,6 +135,12 @@ internal sealed partial class Tui
                 _dirty = true;
             }
 
+            if (BackendReady && _view == View.Connections && DateTime.UtcNow >= _networkUseNext)
+            {
+                _networkUseNext = DateTime.UtcNow.AddSeconds(2);
+                Start(ReloadNetworkUse);
+            }
+
             // Live events arrive in bursts. Don't redraw for every one of them.
             if (_dirty && DateTime.UtcNow - lastDraw > TimeSpan.FromMilliseconds(30))
             {
@@ -174,6 +182,12 @@ internal sealed partial class Tui
     private async Task ReloadConnections()
     {
         _connections = Parse<List<Connection>>(await Task.Run(() => _app.DataCollectionBff.GetConnectors()));
+        Changed();
+    }
+
+    private async Task ReloadNetworkUse()
+    {
+        _networkUse = Parse<Dictionary<string, NetworkUse>>(await Task.Run(() => _app.DataCollectionBff.GetNetworkUsage()));
         Changed();
     }
 

@@ -243,7 +243,7 @@ internal sealed partial class Tui
                 }
                 break;
             case View.Connections:
-                _entries = _connections.Select(c => new Entry(c.guid, (width, _) => ConnectionRows(c))).ToList();
+                _entries = _connections.Select(c => new Entry(c.guid, (width, _) => ConnectionRows(c).Concat(NetworkRow(c)).ToList())).ToList();
                 _entries.Add(new Entry("+add", (_, _) => [new Line(" ").AddMark("+ Add a connection", Color.Green)]));
                 _entries.Add(new Entry("+refresh", (_, _) => [new Line(" ").AddMark("↻ Refresh the address book now", Color.Green)]));
                 break;
@@ -557,6 +557,10 @@ internal sealed partial class Tui
 
         return isFirst ? [new Line(" Online, somewhere private", Color.Gray, true), line] : [line];
     }
+
+    private IEnumerable<Line> NetworkRow(Connection connection) => _networkUse.TryGetValue(connection.guid, out var use)
+        ? [new Line($"     ⇅ 1 min {Text.Bytes(use.lastMinute)} · 5 min {Text.Bytes(use.last5Minutes)} · 1 h {Text.Bytes(use.lastHour)} · 24 h {Text.Bytes(use.lastDay)}", Color.Gray)]
+        : [];
 
     private List<Line> ConnectionRows(Connection connection)
     {

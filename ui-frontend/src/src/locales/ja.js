@@ -178,4 +178,9 @@
     "connection.collect.label": "このアカウントを更新", // Generated
     "connection.collect.title": "この接続の連絡先とメモのみを取得します", // Generated,
     "addressBook.search.tag.example": "タグの名前またはIDでユーザーを検索します。", // Generated
+    "connection.networkUsage.title": "XYVRの起動以降にこの接続で送受信したデータ量です。画面側で直接読み込む画像は含まれません。", // Generated
+    "connection.networkUsage.minute": "1分", // Generated
+    "connection.networkUsage.fiveMinutes": "5分", // Generated
+    "connection.networkUsage.hour": "1時間", // Generated
+    "connection.networkUsage.day": "24時間", // Generated
 }

@@ -56,6 +56,7 @@
 
     async dataCollectionApiGetCurrentDataCollectionProgress(): Promise<string> { return this.dispatch('dataCollectionApi', 'GetCurrentDataCollectionProgress'); }
     async dataCollectionApiGetConnectors(): Promise<string> { return this.dispatch('dataCollectionApi', 'GetConnectors'); }
+    async dataCollectionApiGetNetworkUsage(): Promise<string> { return this.dispatch('dataCollectionApi', 'GetNetworkUsage'); }
     async dataCollectionApiCreateConnector(connectorType: string): Promise<string> { return this.dispatch('dataCollectionApi', 'CreateConnector', [connectorType]); }
     async dataCollectionApiDeleteConnector(guid: string): Promise<string> { return this.dispatch('dataCollectionApi', 'DeleteConnector', [guid]); }
     async dataCollectionApiAddServer(guid: string, address: string): Promise<string> { return this.dispatch('dataCollectionApi', 'AddServer', [guid, address]); }
