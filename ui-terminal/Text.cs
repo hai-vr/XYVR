@@ -11,12 +11,24 @@ internal static class Text
     {
         if (string.IsNullOrEmpty(input)) return "";
 
+        input = ComposeHangul(input);
         var sb = new StringBuilder(input.Length);
         foreach (var rune in input.EnumerateRunes())
         {
             var v = rune.Value;
             if (v is '\n' or '\r' or '\t' or 0x2028 or 0x2029) sb.Append(' ');
             else if (Rune.IsControl(rune)) continue;
+            // Invisible fillers, used to pad names. Terminals disagree on how wide they are, which would shift the rest
+            // of the line, so they become ordinary spaces of their nominal width.
+            else if (v is 0x115F or 0x3164) sb.Append("  ");
+            else if (v == 0xFFA0) sb.Append(' ');
+            // A Hangul vowel or final consonant which isn't part of a syllable, often used in emoticons. Terminals disagree
+            // on their width too, so they are shown as the same letter standing alone.
+            else if (v is >= 0x1161 and <= 0x1175) sb.Append((char)(0x314F + v - 0x1161));
+            else if (v is >= 0x11A8 and <= 0x11C2) sb.Append(FinalConsonants[v - 0x11A8]);
+            // The other ones without a width: the Hangul vowel filler and archaic letters, and the soft hyphen which some
+            // terminals do show.
+            else if (v is >= 0x1160 and <= 0x11FF or >= 0xD7B0 and <= 0xD7FF or 0x00AD) continue;
             // Bidirectional overrides would reorder the rest of the line. Joiners and variation selectors are
             // dropped because terminals disagree on how wide the combined result is.
             else if (v is >= 0x202A and <= 0x202E or >= 0x2066 and <= 0x2069 or 0x200D or 0xFE0F) continue;
@@ -24,6 +36,23 @@ internal static class Text
         }
 
         return sb.ToString();
+    }
+
+    private const string FinalConsonants = "ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ";
+
+    /// Syllables which are spelled letter by letter become single characters, whose width everyone agrees on.
+    private static string ComposeHangul(string input)
+    {
+        if (!input.Any(c => c is >= 'ᄀ' and <= 'ᇿ')) return input;
+
+        try
+        {
+            return input.Normalize(NormalizationForm.FormC);
+        }
+        catch (ArgumentException)
+        {
+            return input; // Invalid surrogate pairs
+        }
     }
 
     public static int Width(string text)
