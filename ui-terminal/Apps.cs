@@ -103,7 +103,7 @@ internal static class Apps
         "ResoniteSociable" or "VRChatJoinMe" => ("■", inKnownSession ? Color.Blue : Color.Cyan),
         "ResoniteBusy" or "VRChatDND" => ("⊘", Color.Red),
         "ResoniteAway" => ("◐", Color.Yellow),
-        "VRChatAskMe" => ("◆", Color.Yellow),
+        "VRChatAskMe" => ("◆", Color.Orange),
         _ => ("○", Color.Gray)
     };
 

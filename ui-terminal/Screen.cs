@@ -12,8 +12,9 @@ internal enum Color
     Magenta = 95,
     Cyan = 36,
     Gray = 90,
-    /// Not one of the basic colors: see Palette.Rgb.
-    ChilloutVR = Palette.Rgb | 0xE43600
+    /// This one and the next are not basic colors: see Palette.Rgb.
+    ChilloutVR = Palette.Rgb | 0xE43600,
+    Orange = Palette.Rgb | 0xFF8C00
 }
 
 internal static class Palette
